@@ -1,0 +1,25 @@
+# ⚠️ El histórico de Profes Nómadas es confidencial: NUNCA al repo
+data/*
+!data/.gitkeep
+*.csv
+*.xlsx
+# Secretos
+.env
+*.json.key
+*-sa.json
+# Python / Node / Terraform
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.terraform/
+*.tfstate*
+# Sistema operativo / editores
+.DS_Store
+.vscode/
+.idea/
+# Variables de entorno (se sube solo la plantilla)
+.env.*
+!.env.example

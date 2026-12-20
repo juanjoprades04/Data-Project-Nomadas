@@ -1,0 +1,18 @@
+# Entorno local: Postgres con el esquema y datos de ejemplo + API
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pn
+      POSTGRES_PASSWORD: pn_local_only
+      POSTGRES_DB: profes_nomadas
+    ports: ["5432:5432"]
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://pn:pn_local_only@db:5432/profes_nomadas
+    ports: ["8080:8080"]
+    depends_on: [db]
