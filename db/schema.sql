@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Profes Nómadas · Data Project 1 · Grupo 4
--- Esquema PostgreSQL (Cloud SQL). Propuesta v0 para discutir en equipo.
+-- Esquema PostgreSQL (Cloud SQL). v1: v0 + reglas reforzadas (semana 1).
 --
 -- Ideas clave:
 --  1. Los recorridos (programas, pasos y dependencias) son DATOS, no código:
@@ -10,9 +10,34 @@
 --  3. Cada cambio de un paso se guarda como evento con DOS fechas:
 --     cuándo pasó de verdad y cuándo se apuntó (lo pide la empresa).
 --  4. Los ficheros viven en Cloud Storage; aquí sólo sus metadatos.
+--
+-- Reglas que la propia base de datos hace cumplir (tests en db/tests/):
+--  R1. evento_paso es de solo inserción: ni UPDATE, ni DELETE, ni TRUNCATE.
+--  R2. Los datos personales viven en el esquema "privado"; sólo el rol
+--      pn_datos_personales puede leerlos.
+--  R3. No puede haber dependencias en círculo entre pasos.
 -- =====================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- gen_random_uuid()
+
+-- Esquema aparte para los datos personales (R2)
+CREATE SCHEMA privado;
+
+-- Roles "grupo" (NOLOGIN). Los usuarios reales (la API, cada persona)
+-- se crean aparte y reciben uno de estos roles. Los roles son de todo el
+-- servidor, por eso sólo se crean si no existen.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pn_app') THEN
+    CREATE ROLE pn_app NOLOGIN;               -- la API (backend)
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pn_analista') THEN
+    CREATE ROLE pn_analista NOLOGIN;          -- consultas y panel, sin datos personales
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pn_datos_personales') THEN
+    CREATE ROLE pn_datos_personales NOLOGIN;  -- quien sí puede ver nombre, email, teléfono
+  END IF;
+END $$;
 
 -- ---------------------------------------------------------------------
 -- Tipos
@@ -56,6 +81,43 @@ CREATE TABLE paso_dependencia (
     PRIMARY KEY (paso_id, requiere_paso_id),
     CHECK (paso_id <> requiere_paso_id)
 );
+
+-- R3: sin dependencias en círculo (A -> B -> C -> A).
+-- Antes de guardar "paso_id requiere requiere_paso_id", recorremos hacia
+-- atrás todo lo que requiere_paso_id ya necesita. Si en ese camino aparece
+-- paso_id, cerraríamos un círculo y se rechaza. También exige que los dos
+-- pasos sean del mismo programa.
+CREATE FUNCTION fn_paso_dependencia_sin_ciclos() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    -- Evita que dos inserciones a la vez creen un círculo entre las dos.
+    LOCK TABLE paso_dependencia IN SHARE ROW EXCLUSIVE MODE;
+
+    IF (SELECT programa_id FROM paso WHERE id = NEW.paso_id)
+       <> (SELECT programa_id FROM paso WHERE id = NEW.requiere_paso_id) THEN
+        RAISE EXCEPTION 'Dependencia entre programas distintos (paso % y paso %)',
+            NEW.paso_id, NEW.requiere_paso_id;
+    END IF;
+
+    IF EXISTS (
+        WITH RECURSIVE antecesores(id) AS (
+            SELECT NEW.requiere_paso_id
+            UNION
+            SELECT d.requiere_paso_id
+            FROM paso_dependencia d
+            JOIN antecesores a ON d.paso_id = a.id
+        )
+        SELECT 1 FROM antecesores WHERE id = NEW.paso_id
+    ) THEN
+        RAISE EXCEPTION 'Dependencia circular: el paso % ya depende (directa o indirectamente) del paso %',
+            NEW.requiere_paso_id, NEW.paso_id;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_paso_dependencia_sin_ciclos
+BEFORE INSERT OR UPDATE ON paso_dependencia
+FOR EACH ROW EXECUTE FUNCTION fn_paso_dependencia_sin_ciclos();
 
 -- Sub-tareas / documentos de un paso (p.ej. en "Papeles": título, notas,
 -- guías docentes, C1). Sirve para la checklist y para bloquear el paso.
@@ -105,9 +167,10 @@ CREATE TABLE profe (
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Datos personales: tabla aparte, acceso restringido, borrable (derecho al olvido)
--- sin romper el histórico. En el prototipo sólo perfiles inventados.
-CREATE TABLE profe_datos_personales (
+-- Datos personales: tabla aparte EN OTRO ESQUEMA (privado), acceso restringido
+-- (R2), borrable (derecho al olvido) sin romper el histórico: se borra esta
+-- fila y el seguimiento queda con el seudónimo. En el prototipo sólo perfiles inventados.
+CREATE TABLE privado.profe_datos_personales (
     profe_id   UUID PRIMARY KEY REFERENCES profe(id) ON DELETE CASCADE,
     nombre     TEXT NOT NULL,
     email      TEXT UNIQUE,
@@ -125,10 +188,14 @@ CREATE TABLE profe_asignatura (
 -- ---------------------------------------------------------------------
 -- 3. SEGUIMIENTO (el "paquete de DHL")
 -- ---------------------------------------------------------------------
--- Log inmutable: cada cambio de estado es una fila nueva. Nunca UPDATE.
+-- Log inmutable: cada cambio de estado es una fila nueva. Nunca UPDATE (R1).
+-- Si algo se apuntó mal, se añade un evento nuevo con el estado bueno:
+-- v_estado_paso se queda con el último. El error queda en el historial.
+-- Sin ON DELETE CASCADE: una profe con eventos no se borra (se marca
+-- 'abandono' y, si pide el olvido, se borran sus datos personales).
 CREATE TABLE evento_paso (
     id              BIGSERIAL PRIMARY KEY,
-    profe_id        UUID NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    profe_id        UUID NOT NULL REFERENCES profe(id),
     paso_id         INT  NOT NULL REFERENCES paso(id),
     estado          estado_paso NOT NULL,
     fecha_real      DATE,                          -- el día que pasó de verdad (puede faltar)
@@ -139,6 +206,36 @@ CREATE TABLE evento_paso (
     nota            TEXT
 );
 CREATE INDEX ix_evento_profe_paso ON evento_paso (profe_id, paso_id, fecha_registro DESC);
+
+-- R1: los eventos no se pueden modificar ni borrar, lo intente quien lo intente.
+CREATE FUNCTION fn_evento_inmutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'evento_paso es de solo inserción: % no permitido. Para corregir, añade un evento nuevo.', TG_OP;
+END $$;
+
+CREATE TRIGGER trg_evento_no_update_delete
+BEFORE UPDATE OR DELETE ON evento_paso
+FOR EACH ROW EXECUTE FUNCTION fn_evento_inmutable();
+
+CREATE TRIGGER trg_evento_no_truncate
+BEFORE TRUNCATE ON evento_paso
+FOR EACH STATEMENT EXECUTE FUNCTION fn_evento_inmutable();
+
+-- Un evento sólo puede ser de un paso del programa de esa profe.
+CREATE FUNCTION fn_evento_mismo_programa() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF (SELECT programa_id FROM profe WHERE id = NEW.profe_id)
+       <> (SELECT programa_id FROM paso WHERE id = NEW.paso_id) THEN
+        RAISE EXCEPTION 'El paso % no es del programa de la profe %', NEW.paso_id, NEW.profe_id;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_evento_mismo_programa
+BEFORE INSERT ON evento_paso
+FOR EACH ROW EXECUTE FUNCTION fn_evento_mismo_programa();
 
 -- Estado actual de cada paso de cada profe = último evento.
 CREATE VIEW v_estado_paso AS
@@ -247,3 +344,25 @@ SELECT a.*, (CURRENT_DATE - a.desde) AS dias_en_paso,
        END AS ritmo
 FROM actual a
 LEFT JOIN mv_referencia_paso r ON r.paso_id = a.paso_id;
+
+-- ---------------------------------------------------------------------
+-- 6. PERMISOS
+-- ---------------------------------------------------------------------
+-- R2: nadie entra en "privado" salvo pn_datos_personales.
+REVOKE ALL ON SCHEMA privado FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA privado FROM PUBLIC;
+
+GRANT USAGE ON SCHEMA public TO pn_app, pn_analista, pn_datos_personales;
+
+-- pn_analista: sólo lectura del seguimiento.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO pn_analista;
+
+-- pn_app (la API): lee y escribe, pero en evento_paso SÓLO inserta (R1).
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO pn_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON evento_paso FROM pn_app;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO pn_app;
+
+-- pn_datos_personales: el seguimiento y además los datos personales.
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO pn_datos_personales;
+GRANT USAGE ON SCHEMA privado TO pn_datos_personales;
+GRANT SELECT, INSERT, UPDATE, DELETE ON privado.profe_datos_personales TO pn_datos_personales;
