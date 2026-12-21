@@ -186,12 +186,15 @@ CREATE INDEX ix_documento_profe ON documento (profe_id);
 -- ---------------------------------------------------------------------
 -- Carga tal cual del archivo que da la empresa (staging, sin limpiar).
 CREATE TABLE historico_raw (
-    id_profe      TEXT,
-    programa      TEXT,
-    paso          TEXT,
-    fecha         TEXT,      -- texto: viene sucio / aproximado
-    fecha_inicio  TEXT,
-    cargado_en    TIMESTAMPTZ NOT NULL DEFAULT now()
+    id                       BIGSERIAL PRIMARY KEY,
+    id_profe                 TEXT,
+    programa                 TEXT,
+    paso                     TEXT,
+    fecha                    TEXT,      -- texto: viene sucio / aproximado
+    fecha_inicio             TEXT,
+    fiabilidad               TEXT,      -- alta / media / baja
+    tiempo_desde_que_empezo  TEXT,
+    cargado_en               TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Duración de cada paso (días entre que se completa el paso anterior
