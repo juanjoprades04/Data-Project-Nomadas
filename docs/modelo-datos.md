@@ -58,3 +58,17 @@ erDiagram
 - `v_paso_bloqueado`: pasos que aún no se pueden empezar y qué les falta.
 - `mv_referencia_paso`: P25/P50/P75/P90 de días por paso.
 - `v_panel_equipo`: paso actual de cada profe + ritmo (`normal`, `mas_lento` > P75, `parado` > P90).
+
+## Cobertura de los 3 programas oficiales
+- **Crèche (0–5 años):** primero el trabajo, luego los papeles. Sin *Teaching Council* ni título oficial de inglés.
+  1. Punto de partida → 2. CV y carta → 3. Búsqueda → 4. Oferta y papeles → 5. Mudanza → 6. Llegada.
+- **Primaria:** primero el registro oficial, luego el trabajo. Requiere *Teaching Council* + C1 oficial.
+  1. Papeles → 2. Solicitud → 3. Espera y número → 4. CV y formulario → 5. Búsqueda → 6. Mudanza y alta.
+- **Secundaria:** primero el registro oficial, luego el trabajo. Requiere *Teaching Council* por asignaturas (`PROFE_ASIGNATURA`) + C1 oficial.
+  1. Papeles → 2. Solicitud → 3. Espera y número → 4. CV y formulario → 5. Búsqueda → 6. Mudanza y alta.
+
+## Decisiones de diseño sobre el E/R
+- **Se mantiene `PROFE_DATOS_PERSONALES` aparte:** cumple la privacidad exigida por la empresa; los datos reales del histórico no incluyen PII ni CV.
+- **Se añade `HISTORICO_RAW` (staging):** para ingerir y limpiar el fichero histórico antes de pasarlo a `EVENTO_PASO`.
+- **Calidad de fecha en `EVENTO_PASO`:** se recomienda registrar si la fecha es aproximada y su origen (`historico`, `profe`, `equipo`) para no distorsionar los percentiles.
+- **`RECURSO` (vídeos del aula):** queda como opcional / fase 2, ya que el MVP se centra en el seguimiento tipo DHL.
