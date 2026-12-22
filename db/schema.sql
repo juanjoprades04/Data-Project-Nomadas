@@ -52,11 +52,18 @@ CREATE TYPE origen_evento    AS ENUM ('profe', 'equipo', 'importacion', 'sistema
 -- ---------------------------------------------------------------------
 -- 1. CATÁLOGO DE RECORRIDOS (configuración, no código)
 -- ---------------------------------------------------------------------
+-- Países a los que se lleva profes. Añadir uno = insertar una fila.
+CREATE TABLE pais (
+    codigo      CHAR(2) PRIMARY KEY CHECK (codigo ~ '^[A-Z]{2}$'),  -- ISO 3166-1: 'IE', 'FI'
+    nombre      TEXT NOT NULL UNIQUE,
+    activo      BOOLEAN NOT NULL DEFAULT TRUE
+);
+
 CREATE TABLE programa (
     id          SMALLSERIAL PRIMARY KEY,
     codigo      TEXT NOT NULL UNIQUE,            -- 'creche', 'primaria', 'secundaria'
     nombre      TEXT NOT NULL,
-    pais        CHAR(2) NOT NULL DEFAULT 'IE',   -- ISO 3166; preparado para otros países
+    pais        CHAR(2) NOT NULL DEFAULT 'IE' REFERENCES pais(codigo),
     activo      BOOLEAN NOT NULL DEFAULT TRUE
 );
 

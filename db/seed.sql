@@ -2,6 +2,8 @@
 -- la lista oficial de pasos que nos van a pasar). Perfiles 100% inventados:
 -- P0417 + 18 profes generadas en pasos distintos (ver final del fichero).
 
+INSERT INTO pais (codigo, nombre) VALUES ('IE', 'Irlanda');
+
 INSERT INTO programa (codigo, nombre) VALUES
   ('creche', 'Crèche'), ('primaria', 'Primaria'), ('secundaria', 'Secundaria');
 
