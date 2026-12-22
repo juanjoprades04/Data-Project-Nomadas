@@ -1,4 +1,4 @@
-# Modelo de datos (v0)
+# Modelo de datos (v1)
 
 | Qué | Dónde | Por qué |
 |---|---|---|
@@ -15,7 +15,7 @@ erDiagram
     PASO ||--o{ RECURSO : "vídeos del aula"
     PROGRAMA ||--o{ PROFE : sigue
     MIEMBRO_EQUIPO ||--o{ PROFE : orienta
-    PROFE ||--|| PROFE_DATOS_PERSONALES : "PII aparte"
+    PROFE ||--|| PROFE_DATOS_PERSONALES : "esquema privado"
     PROFE ||--o{ PROFE_ASIGNATURA : "secundaria"
     PROFE ||--o{ EVENTO_PASO : registra
     PASO ||--o{ EVENTO_PASO : ""
@@ -52,6 +52,29 @@ erDiagram
                 text gcs_uri
                 enum estado }
 ```
+
+## Reglas que hace cumplir la base de datos
+
+Se comprueban en cada PR con `db/tests/test_reglas.sql` (check `database` de la CI).
+
+| Regla | Cómo |
+|---|---|
+| **R1 · Los eventos no se modifican** | Triggers en `evento_paso` que rechazan `UPDATE`, `DELETE` y `TRUNCATE`; el rol `pn_app` sólo tiene `INSERT`. Un error se corrige con un evento nuevo (manda el último). Una profe con eventos no se puede borrar: se marca `abandono`. |
+| **R2 · Datos personales sólo con permiso** | `profe_datos_personales` vive en el esquema `privado`. Sólo el rol `pn_datos_personales` puede leerlo; `pn_app` y `pn_analista` reciben error de permisos. Derecho al olvido = borrar esa fila. |
+| **R3 · Sin dependencias en círculo** | Trigger en `paso_dependencia` que recorre los requisitos con `WITH RECURSIVE` y rechaza la fila si cerraría un círculo. También rechaza dependencias entre programas distintos. |
+| Extra | Un evento sólo puede ser de un paso del programa de su profe. |
+
+Roles (sin login; los usuarios reales se crean aparte y reciben uno):
+
+| Rol | Puede |
+|---|---|
+| `pn_app` | Leer y escribir el seguimiento; en `evento_paso` sólo insertar |
+| `pn_analista` | Leer el seguimiento |
+| `pn_datos_personales` | Lo anterior + leer y editar `privado.profe_datos_personales` |
+
+## Datos de ejemplo
+
+`seed.sql` trae 19 profes inventadas (P0417 + 18 generadas con `scripts/generar_seed_profes.py`) en pasos distintos, con algunas lentas o paradas para que el panel tenga algo que enseñar, y un ejemplo de corrección de un evento (P0005). Con tan pocas profes, varios pasos salen `sin_referencia` (hacen falta 5 casos terminados): se llenarán con el histórico.
 
 ## Vistas
 - `v_estado_paso`: estado actual de cada paso (último evento).

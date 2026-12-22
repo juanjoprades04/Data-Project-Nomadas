@@ -56,6 +56,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/seed.sql
           psql -v ON_ERROR_STOP=1 -c "REFRESH MATERIALIZED VIEW mv_referencia_paso;"
           psql -v ON_ERROR_STOP=1 -c "SELECT * FROM v_panel_equipo;"
+      - name: Tests de las reglas de la base de datos
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/test_reglas.sql
 
   frontend:
     name: frontend
