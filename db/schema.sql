@@ -61,10 +61,11 @@ CREATE TABLE pais (
 
 CREATE TABLE programa (
     id          SMALLSERIAL PRIMARY KEY,
-    codigo      TEXT NOT NULL UNIQUE,            -- 'creche', 'primaria', 'secundaria'
+    codigo      TEXT NOT NULL,                   -- 'creche', 'primaria', 'secundaria'
     nombre      TEXT NOT NULL,
     pais        CHAR(2) NOT NULL DEFAULT 'IE' REFERENCES pais(codigo),
-    activo      BOOLEAN NOT NULL DEFAULT TRUE
+    activo      BOOLEAN NOT NULL DEFAULT TRUE,
+    UNIQUE (pais, codigo)                        -- cada país puede tener su 'primaria'
 );
 
 CREATE TABLE paso (
