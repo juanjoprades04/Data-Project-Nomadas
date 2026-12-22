@@ -17,6 +17,11 @@ Si cambias `db/schema.sql` o `db/seed.sql`, recrea la base de datos: `docker com
 3. Merge con *squash*; la rama se borra sola.
 4. Los datos de la empresa van en `data/` (ignorado por git). Nunca se suben.
 
+GitHub hace cumplir los puntos 1 y 2 con el ruleset `proteger-main`: sin push directo, 1 aprobación posterior
+al último commit, conversaciones resueltas y los checks `backend`, `database`, `frontend`, `docker` y `api` en verde.
+Lo crea o actualiza un admin del repo con `./scripts/proteger-main.sh` (`--dry-run` para verlo antes).
+Si se añade un job nuevo a la CI, hay que añadirlo también al script y volver a ejecutarlo.
+
 ## Estructura
 ```
 backend/    API FastAPI (+ Dockerfile)
