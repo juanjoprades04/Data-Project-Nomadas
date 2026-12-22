@@ -89,3 +89,39 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build de la imagen del backend
         run: docker build -t pn-api:ci backend
+      - name: Build de la imagen del frontend
+        run: docker build -t pn-web:ci frontend
+
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: ci
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Base de datos de prueba
+        run: |
+          psql -v ON_ERROR_STOP=1 -f db/schema.sql
+          psql -v ON_ERROR_STOP=1 -f db/seed.sql
+          psql -v ON_ERROR_STOP=1 -f db/refresh.sql
+      - run: pip install -r backend/requirements-dev.txt
+      - name: Tests de la API contra Postgres
+        working-directory: backend
+        run: pytest -q

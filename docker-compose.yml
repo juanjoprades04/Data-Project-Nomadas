@@ -1,4 +1,4 @@
-# Entorno local: Postgres con el esquema y datos de ejemplo + API
+# Entorno local: Postgres con el esquema y datos de ejemplo + API + panel del equipo
 services:
   db:
     image: postgres:16
@@ -10,9 +10,21 @@ services:
     volumes:
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./db/refresh.sql:/docker-entrypoint-initdb.d/03_refresh.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pn -d profes_nomadas"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   api:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://pn:pn_local_only@db:5432/profes_nomadas
     ports: ["8080:8080"]
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy
+  web:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [api]

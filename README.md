@@ -5,8 +5,11 @@ Seguimiento del proceso de cada profe "como un paquete de DHL": pantalla de la p
 ## Arranque local
 ```bash
 docker compose up --build
-curl localhost:8080/health
 ```
+- Panel del equipo: http://localhost:3000
+- API: http://localhost:8080/docs
+
+Si cambias `db/schema.sql` o `db/seed.sql`, recrea la base de datos: `docker compose down -v && docker compose up --build`.
 
 ## Cómo trabajamos
 1. Nadie hace push a `main`. Todo va por rama: `feat/…`, `fix/…`, `docs/…`, `infra/…`.
@@ -17,7 +20,7 @@ curl localhost:8080/health
 ## Estructura
 ```
 backend/    API FastAPI (+ Dockerfile)
-frontend/   (pendiente)
+frontend/   panel del equipo (HTML/JS + nginx)
 db/         schema.sql, seed.sql
 infra/      Terraform (pendiente)
 docs/       modelo de datos, arquitectura, costes
