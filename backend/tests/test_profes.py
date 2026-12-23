@@ -1,38 +1,4 @@
-"""Tests de la API de gestión contra una base de datos real (schema.sql + seed.sql).
-
-Se saltan si no hay DATABASE_URL. En la CI los lanza el job `api`.
-Cada test trabaja dentro de una transacción que se deshace al final.
-"""
-
-import os
-
-import psycopg
-import pytest
-from fastapi.testclient import TestClient
-from psycopg.rows import dict_row
-
-from app.db import get_conn
-from app.main import app
-
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("DATABASE_URL"), reason="sin DATABASE_URL no hay base de datos"
-)
-
-
-@pytest.fixture
-def client():
-    conn = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
-
-    def conn_de_test():
-        yield conn  # sin commit: todo se deshace en el rollback
-
-    app.dependency_overrides[get_conn] = conn_de_test
-    try:
-        yield TestClient(app)
-    finally:
-        app.dependency_overrides.clear()
-        conn.rollback()
-        conn.close()
+"""Tests de profes: listado, alta, ficha, estado y registro de pasos."""
 
 
 def test_listar_programas(client):
