@@ -8,6 +8,7 @@ from app.routers import (
     pasos,
     profes,
     programas,
+    recursos,
     tipos_documento,
 )
 
@@ -19,6 +20,7 @@ app.include_router(pasos.router)
 app.include_router(dependencias.router)
 app.include_router(tipos_documento.router)
 app.include_router(documentos_requeridos.router)
+app.include_router(recursos.router)
 app.include_router(profes.router)
 
 
