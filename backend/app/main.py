@@ -1,7 +1,15 @@
 from fastapi import FastAPI
 
 from app import errores
-from app.routers import dependencias, paises, pasos, profes, programas, tipos_documento
+from app.routers import (
+    dependencias,
+    documentos_requeridos,
+    paises,
+    pasos,
+    profes,
+    programas,
+    tipos_documento,
+)
 
 app = FastAPI(title="Profes Nómadas API")
 errores.registrar(app)
@@ -10,6 +18,7 @@ app.include_router(programas.router)
 app.include_router(pasos.router)
 app.include_router(dependencias.router)
 app.include_router(tipos_documento.router)
+app.include_router(documentos_requeridos.router)
 app.include_router(profes.router)
 
 
