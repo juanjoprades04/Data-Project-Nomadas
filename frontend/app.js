@@ -98,7 +98,7 @@ function filtradas() {
   const buscar = $("f-buscar").value.trim().toLowerCase();
   return profes.filter(
     (p) =>
-      (!programa || p.programa === programa) &&
+      (!programa || p.programa_id === Number(programa)) &&
       (!estado || p.estado === estado) &&
       (!ritmo || p.ritmo === ritmo) &&
       (!buscar || p.codigo.toLowerCase().includes(buscar)),
@@ -220,7 +220,7 @@ function abrirAlta() {
 async function darDeAlta(ev) {
   ev.preventDefault();
   const datos = {
-    programa: $("n-programa").value,
+    programa_id: Number($("n-programa").value),
     fecha_alta: $("n-fecha").value || null,
     codigo: $("n-codigo").value.trim() || null,
   };
@@ -239,7 +239,7 @@ async function darDeAlta(ev) {
 // ---------- Arranque ----------
 async function iniciar() {
   programas = await api("/programas");
-  const opciones = programas.map((g) => `<option value="${esc(g.codigo)}">${esc(g.nombre)}</option>`).join("");
+  const opciones = programas.map((g) => `<option value="${g.id}">${esc(g.nombre)}</option>`).join("");
   $("f-programa").insertAdjacentHTML("beforeend", opciones);
   $("n-programa").innerHTML = opciones;
 

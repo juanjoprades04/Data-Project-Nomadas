@@ -1,15 +1,23 @@
 """Tests de profes: listado, alta, ficha, estado y registro de pasos."""
 
 
+def _programa_id(client, codigo, pais="IE"):
+    programas = client.get("/programas", params={"pais": pais}).json()
+    return next(p["id"] for p in programas if p["codigo"] == codigo)
+
+
 def test_listar_profes_y_filtrar(client):
     profes = client.get("/profes").json()
     assert any(p["codigo"] == "P0417" for p in profes)
-    solo_creche = client.get("/profes", params={"programa": "creche"}).json()
-    assert all(p["programa"] == "creche" for p in solo_creche)
+    creche = _programa_id(client, "creche")
+    solo_creche = client.get("/profes", params={"programa_id": creche}).json()
+    assert solo_creche and all(p["programa_id"] == creche for p in solo_creche)
+    assert len(client.get("/profes", params={"pais": "ie"}).json()) == len(profes)
+    assert client.get("/profes", params={"pais": "FI"}).json() == []
 
 
 def test_alta_con_codigo_automatico(client):
-    r = client.post("/profes", json={"programa": "creche"})
+    r = client.post("/profes", json={"programa_id": _programa_id(client, "creche")})
     assert r.status_code == 201
     nueva = r.json()
     assert nueva["codigo"].startswith("P")
@@ -21,16 +29,35 @@ def test_alta_con_codigo_automatico(client):
 
 
 def test_alta_programa_desconocido(client):
-    assert client.post("/profes", json={"programa": "universidad"}).status_code == 422
+    assert client.post("/profes", json={"programa_id": 9999}).status_code == 422
+
+
+def test_alta_en_programa_desactivado(client):
+    creche = _programa_id(client, "creche")
+    client.patch(f"/programas/{creche}", json={"activo": False})
+    r = client.post("/profes", json={"programa_id": creche})
+    assert r.status_code == 422
+    assert "desactivado" in r.json()["detail"]
+
+
+def test_alta_en_otro_pais_con_el_mismo_codigo(client):
+    client.post("/paises", json={"codigo": "FI", "nombre": "Finlandia"})
+    fi = client.post(
+        "/programas", json={"pais": "FI", "codigo": "primaria", "nombre": "Primaria"}
+    ).json()
+    nueva = client.post("/profes", json={"programa_id": fi["id"]}).json()
+    ficha = client.get(f"/profes/{nueva['id']}").json()
+    assert (ficha["pais"], ficha["programa"]) == ("FI", "primaria")
 
 
 def test_alta_codigo_repetido(client):
-    r = client.post("/profes", json={"programa": "primaria", "codigo": "P0417"})
+    primaria = _programa_id(client, "primaria")
+    r = client.post("/profes", json={"programa_id": primaria, "codigo": "P0417"})
     assert r.status_code == 409
 
 
 def test_registrar_paso_y_cambiar_estado(client):
-    nueva = client.post("/profes", json={"programa": "creche"}).json()
+    nueva = client.post("/profes", json={"programa_id": _programa_id(client, "creche")}).json()
     ficha = client.get(f"/profes/{nueva['id']}").json()
     primer_paso = ficha["pasos"][0]
 
@@ -49,7 +76,7 @@ def test_registrar_paso_y_cambiar_estado(client):
 
 
 def test_paso_de_otro_programa(client):
-    nueva = client.post("/profes", json={"programa": "creche"}).json()
+    nueva = client.post("/profes", json={"programa_id": _programa_id(client, "creche")}).json()
     primaria = next(p for p in client.get("/programas").json() if p["codigo"] == "primaria")
     r = client.post(
         f"/profes/{nueva['id']}/eventos",
