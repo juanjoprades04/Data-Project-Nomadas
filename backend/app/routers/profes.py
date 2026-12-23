@@ -8,6 +8,7 @@ import psycopg
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.crud import actualizar
 from app.db import Conn
 
 router = APIRouter(tags=["profes"])
@@ -22,8 +23,15 @@ class ProfeNueva(BaseModel):
     codigo: str | None = Field(default=None, pattern=r"^P\d{4}$")
 
 
-class CambioEstado(BaseModel):
-    estado: EstadoProfe
+class ProfeCambios(BaseModel):
+    """Cualquier campo de la profe. Solo se cambia lo que se envía."""
+
+    codigo: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,20}$")
+    programa_id: int | None = Field(default=None, description="Solo si aún no tiene eventos")
+    fecha_alta: date | None = None
+    estado: EstadoProfe | None = None
+    vive_en_destino: bool | None = Field(default=None, description="Se salta la mudanza")
+    orientadora_id: UUID | None = Field(default=None, description="null = sin orientadora")
 
 
 class EventoNuevo(BaseModel):
@@ -66,8 +74,10 @@ def _profe_o_404(conn: psycopg.Connection, profe_id: UUID) -> dict:
     fila = conn.execute(
         """
         SELECT pr.id, pr.codigo, pr.estado, pr.fecha_alta, pr.programa_id,
-               g.codigo AS programa, g.nombre AS programa_nombre, g.pais
+               g.codigo AS programa, g.nombre AS programa_nombre, g.pais,
+               pr.vive_en_destino, pr.orientadora_id, m.nombre AS orientadora
         FROM profe pr JOIN programa g ON g.id = pr.programa_id
+        LEFT JOIN miembro_equipo m ON m.id = pr.orientadora_id
         WHERE pr.id = %s
         """,
         (profe_id,),
@@ -145,13 +155,30 @@ def crear_profe(conn: Conn, datos: ProfeNueva) -> dict:
 
 
 @router.patch("/profes/{profe_id}")
-def cambiar_estado(conn: Conn, profe_id: UUID, datos: CambioEstado) -> dict:
-    """Cambia el estado de la profe (activa, pausada, finalizada, abandono)."""
-    _profe_o_404(conn, profe_id)
-    return conn.execute(
-        "UPDATE profe SET estado = %s WHERE id = %s RETURNING id, codigo, estado",
-        (datos.estado, profe_id),
-    ).fetchone()
+def editar_profe(conn: Conn, profe_id: UUID, datos: ProfeCambios) -> dict:
+    """Edita los datos de seguimiento de la profe (los personales van aparte)."""
+    profe = _profe_o_404(conn, profe_id)
+    cambios = datos.model_dump(exclude_unset=True)
+    nuevo_programa = cambios.get("programa_id")
+    if nuevo_programa is not None and nuevo_programa != profe["programa_id"]:
+        _puede_cambiar_de_programa(conn, profe_id, nuevo_programa)
+    actualizar(conn, "profe", {"id": profe_id}, cambios)
+    return _profe_o_404(conn, profe_id)
+
+
+def _puede_cambiar_de_programa(conn: psycopg.Connection, profe_id: UUID, programa_id: int):
+    # Sus eventos son de pasos del programa actual: moverla rompería su historial.
+    if conn.execute(
+        "SELECT 1 FROM evento_paso WHERE profe_id = %s LIMIT 1", (profe_id,)
+    ).fetchone():
+        raise HTTPException(
+            422, "Ya tiene pasos registrados en su programa: no se puede cambiar de programa"
+        )
+    destino = conn.execute("SELECT activo FROM programa WHERE id = %s", (programa_id,)).fetchone()
+    if destino is None:
+        raise HTTPException(422, f"Programa desconocido: {programa_id}")
+    if not destino["activo"]:
+        raise HTTPException(422, "El programa está desactivado: no admite profes nuevas")
 
 
 @router.post("/profes/{profe_id}/eventos", status_code=201)
