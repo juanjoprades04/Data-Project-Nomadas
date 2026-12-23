@@ -4,6 +4,7 @@ from app import errores
 from app.routers import (
     dependencias,
     documentos_requeridos,
+    equipo,
     paises,
     pasos,
     profes,
@@ -23,6 +24,7 @@ app.include_router(tipos_documento.router)
 app.include_router(documentos_requeridos.router)
 app.include_router(recursos.router)
 app.include_router(recursos_profe.router)
+app.include_router(equipo.router)
 app.include_router(profes.router)
 
 
