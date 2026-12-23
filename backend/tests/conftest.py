@@ -22,15 +22,17 @@ def client():
     conn = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
 
     def conn_de_test():
-        # Cada petición va en un savepoint: si falla (p. ej. un 409), se deshace solo
-        # esa petición y el test puede seguir usando la conexión.
+        # Dentro de la transacción del test, cada petición va en un savepoint: si falla
+        # (p. ej. un 409), se deshace solo esa petición y el test puede seguir.
         with conn.transaction():
             yield conn
 
     app.dependency_overrides[get_conn] = conn_de_test
     try:
-        yield TestClient(app)
+        # Transacción exterior que se deshace siempre: nada de un test llega a otro.
+        # (Sin ella, el primer conn.transaction() abriría una transacción y haría COMMIT.)
+        with conn.transaction(force_rollback=True):
+            yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
-        conn.rollback()  # deshace todo lo que hizo el test
         conn.close()
