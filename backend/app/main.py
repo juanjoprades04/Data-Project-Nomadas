@@ -7,6 +7,7 @@ from app.routers import (
     dependencias,
     documentos_requeridos,
     equipo,
+    eventos,
     paises,
     pasos,
     profes,
@@ -30,6 +31,7 @@ app.include_router(equipo.router)
 app.include_router(profes.router)
 app.include_router(asignaturas_profe.router)
 app.include_router(datos_personales.router)
+app.include_router(eventos.router)
 
 
 @app.get("/health")

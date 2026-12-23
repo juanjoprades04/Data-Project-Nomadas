@@ -1,4 +1,4 @@
-"""Profes: listado del panel, ficha, alta, estado y registro de pasos."""
+"""Profes: listado del panel, ficha, alta y edición. Los eventos van en eventos.py."""
 
 from datetime import date
 from typing import Literal
@@ -14,7 +14,6 @@ from app.db import Conn
 router = APIRouter(tags=["profes"])
 
 EstadoProfe = Literal["activa", "pausada", "finalizada", "abandono"]
-EstadoPaso = Literal["pendiente", "en_curso", "hecho", "no_aplica"]
 
 
 class ProfeNueva(BaseModel):
@@ -32,13 +31,6 @@ class ProfeCambios(BaseModel):
     estado: EstadoProfe | None = None
     vive_en_destino: bool | None = Field(default=None, description="Se salta la mudanza")
     orientadora_id: UUID | None = Field(default=None, description="null = sin orientadora")
-
-
-class EventoNuevo(BaseModel):
-    paso_id: int
-    estado: EstadoPaso
-    fecha_real: date | None = None
-    nota: str | None = Field(default=None, max_length=500)
 
 
 @router.get("/profes")
@@ -179,23 +171,3 @@ def _puede_cambiar_de_programa(conn: psycopg.Connection, profe_id: UUID, program
         raise HTTPException(422, f"Programa desconocido: {programa_id}")
     if not destino["activo"]:
         raise HTTPException(422, "El programa está desactivado: no admite profes nuevas")
-
-
-@router.post("/profes/{profe_id}/eventos", status_code=201)
-def registrar_evento(conn: Conn, profe_id: UUID, datos: EventoNuevo) -> dict:
-    """Apunta un cambio de estado de un paso. Nunca se edita: siempre es un evento nuevo."""
-    profe = _profe_o_404(conn, profe_id)
-    paso = conn.execute("SELECT programa_id FROM paso WHERE id = %s", (datos.paso_id,)).fetchone()
-    if paso is None or paso["programa_id"] != profe["programa_id"]:
-        raise HTTPException(422, "Ese paso no es del programa de la profe")
-    if datos.estado == "hecho" and datos.fecha_real is None:
-        datos.fecha_real = date.today()
-
-    return conn.execute(
-        """
-        INSERT INTO evento_paso (profe_id, paso_id, estado, fecha_real, origen, nota)
-        VALUES (%s, %s, %s, %s, 'equipo', %s)
-        RETURNING id, paso_id, estado, fecha_real, fecha_registro
-        """,
-        (profe_id, datos.paso_id, datos.estado, datos.fecha_real, datos.nota),
-    ).fetchone()
