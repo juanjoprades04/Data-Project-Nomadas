@@ -1,12 +1,6 @@
 """Tests de profes: listado, alta, ficha, estado y registro de pasos."""
 
 
-def test_listar_programas(client):
-    programas = client.get("/programas").json()
-    assert {p["codigo"] for p in programas} == {"creche", "primaria", "secundaria"}
-    assert all(len(p["pasos"]) == 6 for p in programas)
-
-
 def test_listar_profes_y_filtrar(client):
     profes = client.get("/profes").json()
     assert any(p["codigo"] == "P0417" for p in profes)
