@@ -17,6 +17,8 @@ erDiagram
     PROGRAMA ||--o{ PROFE : sigue
     MIEMBRO_EQUIPO ||--o{ PROFE : orienta
     PROFE ||--|| PROFE_DATOS_PERSONALES : "esquema privado"
+    MIEMBRO_EQUIPO ||--o| ACCESO : "login (privado)"
+    PROFE ||--o| ACCESO : "login (privado)"
     PROFE ||--o{ PROFE_ASIGNATURA : "secundaria"
     PROFE ||--o{ PROFE_RECURSO : "le asignan"
     RECURSO ||--o{ PROFE_RECURSO : ""
@@ -49,11 +51,15 @@ erDiagram
     MIEMBRO_EQUIPO { uuid id PK
                      text email "con el que entra"
                      enum rol
-                     boolean activo
-                     text auth_uid "id del login" }
+                     boolean activo }
     PROFE_DATOS_PERSONALES { uuid profe_id PK
                              text nombre
                              text email }
+    ACCESO { uuid id PK
+             uuid miembro_id FK "o profe_id"
+             text password_hash "argon2"
+             timestamptz ultimo_login
+             timestamptz ultima_actividad }
     EVENTO_PASO { bigint id PK
                   uuid profe_id FK
                   int paso_id FK

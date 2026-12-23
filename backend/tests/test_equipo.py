@@ -16,7 +16,7 @@ def admin(client):
 def test_alta_guarda_el_email_en_minusculas_y_no_ha_entrado(admin):
     assert admin["email"] == "ana@example.com"
     assert admin["activo"] is True and admin["ha_entrado"] is False
-    assert "auth_uid" not in admin
+    assert "password_hash" not in admin
 
 
 def test_listar_y_filtrar(client, admin):

@@ -160,10 +160,7 @@ CREATE TABLE miembro_equipo (
     nombre  TEXT NOT NULL,
     email   TEXT NOT NULL UNIQUE,
     rol     rol_equipo NOT NULL DEFAULT 'orientadora',
-    activo  BOOLEAN NOT NULL DEFAULT TRUE,     -- FALSE = ya no puede entrar (no se borra)
-    -- Id en el proveedor de login. Vacío hasta el primer acceso: la administradora
-    -- da de alta el email y, cuando esa persona entra por primera vez, se vincula.
-    auth_uid TEXT UNIQUE
+    activo  BOOLEAN NOT NULL DEFAULT TRUE      -- FALSE = ya no puede entrar (no se borra)
 );
 
 -- Seudónimo: lo único que usa la analítica.
@@ -185,8 +182,7 @@ CREATE TABLE privado.profe_datos_personales (
     profe_id   UUID PRIMARY KEY REFERENCES profe(id) ON DELETE CASCADE,
     nombre     TEXT NOT NULL,
     email      TEXT UNIQUE,
-    telefono   TEXT,
-    auth_uid   TEXT UNIQUE                            -- id en el proveedor de login
+    telefono   TEXT
 );
 
 -- Login propio (R2: también en "privado"). Una cuenta es de una persona del

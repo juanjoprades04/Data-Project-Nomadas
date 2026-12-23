@@ -43,13 +43,7 @@ def _profe_o_404(conn: Conn, profe_id: UUID) -> None:
 
 
 def _publico(fila: dict) -> dict:
-    # auth_uid no sale nunca: solo si la profe ya ha entrado alguna vez.
-    return {
-        "nombre": fila["nombre"],
-        "email": fila["email"],
-        "telefono": fila["telefono"],
-        "ha_entrado": fila["auth_uid"] is not None,
-    }
+    return {"nombre": fila["nombre"], "email": fila["email"], "telefono": fila["telefono"]}
 
 
 @router.get("")
