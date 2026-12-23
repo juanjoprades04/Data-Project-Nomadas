@@ -160,7 +160,10 @@ CREATE TABLE miembro_equipo (
     nombre  TEXT NOT NULL,
     email   TEXT NOT NULL UNIQUE,
     rol     rol_equipo NOT NULL DEFAULT 'orientadora',
-    activo  BOOLEAN NOT NULL DEFAULT TRUE
+    activo  BOOLEAN NOT NULL DEFAULT TRUE,     -- FALSE = ya no puede entrar (no se borra)
+    -- Id en el proveedor de login. Vacío hasta el primer acceso: la administradora
+    -- da de alta el email y, cuando esa persona entra por primera vez, se vincula.
+    auth_uid TEXT UNIQUE
 );
 
 -- Seudónimo: lo único que usa la analítica.

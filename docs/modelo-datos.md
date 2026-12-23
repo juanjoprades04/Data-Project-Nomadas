@@ -46,6 +46,11 @@ erDiagram
     PROFE_RECURSO { uuid profe_id FK
                     int recurso_id FK
                     uuid asignado_por FK }
+    MIEMBRO_EQUIPO { uuid id PK
+                     text email "con el que entra"
+                     enum rol
+                     boolean activo
+                     text auth_uid "id del login" }
     PROFE_DATOS_PERSONALES { uuid profe_id PK
                              text nombre
                              text email }
