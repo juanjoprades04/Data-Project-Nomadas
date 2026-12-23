@@ -6,6 +6,7 @@ from app.routers import (
     asignaturas_profe,
     datos_personales,
     dependencias,
+    documentos_profe,
     documentos_requeridos,
     equipo,
     eventos,
@@ -33,6 +34,7 @@ app.include_router(profes.router)
 app.include_router(asignaturas_profe.router)
 app.include_router(datos_personales.router)
 app.include_router(eventos.router)
+app.include_router(documentos_profe.router)
 app.include_router(analitica.router)
 
 
