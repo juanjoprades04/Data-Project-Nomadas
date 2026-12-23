@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app import errores
 from app.routers import (
+    asignaturas_profe,
     dependencias,
     documentos_requeridos,
     equipo,
@@ -26,6 +27,7 @@ app.include_router(recursos.router)
 app.include_router(recursos_profe.router)
 app.include_router(equipo.router)
 app.include_router(profes.router)
+app.include_router(asignaturas_profe.router)
 
 
 @app.get("/health")
