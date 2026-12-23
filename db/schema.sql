@@ -189,6 +189,41 @@ CREATE TABLE privado.profe_datos_personales (
     auth_uid   TEXT UNIQUE                            -- id en el proveedor de login
 );
 
+-- Login propio (R2: también en "privado"). Una cuenta es de una persona del
+-- equipo o de una profe, nunca de las dos. La contraseña se guarda cifrada
+-- (argon2) y queda vacía hasta que la persona activa su invitación.
+CREATE TABLE privado.acceso (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    miembro_id        UUID UNIQUE REFERENCES miembro_equipo(id) ON DELETE CASCADE,
+    profe_id          UUID UNIQUE REFERENCES profe(id) ON DELETE CASCADE,
+    password_hash     TEXT,
+    activado_en       TIMESTAMPTZ,                -- cuándo eligió su contraseña
+    ultimo_login      TIMESTAMPTZ,                -- última vez que entró con contraseña
+    ultima_actividad  TIMESTAMPTZ,                -- última vez que usó la aplicación
+    CHECK ((miembro_id IS NULL) <> (profe_id IS NULL))
+);
+
+-- Enlace de activación: sirve una vez y caduca. Se guarda el hash del código,
+-- nunca el código, para que quien lea la tabla no pueda usarlo.
+CREATE TABLE privado.invitacion (
+    codigo_hash  TEXT PRIMARY KEY,
+    acceso_id    UUID NOT NULL REFERENCES privado.acceso(id) ON DELETE CASCADE,
+    creada_en    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    caduca_en    TIMESTAMPTZ NOT NULL,
+    usada_en     TIMESTAMPTZ
+);
+
+-- Sesión abierta (va en una cookie). Igual: sólo el hash del código. Borrar
+-- la fila cierra la sesión al momento (logout o persona desactivada).
+CREATE TABLE privado.sesion (
+    codigo_hash  TEXT PRIMARY KEY,
+    acceso_id    UUID NOT NULL REFERENCES privado.acceso(id) ON DELETE CASCADE,
+    creada_en    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    caduca_en    TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX ON privado.sesion (acceso_id);
+CREATE INDEX ON privado.invitacion (acceso_id);
+
 -- Secundaria: el registro va por asignaturas
 CREATE TABLE profe_asignatura (
     profe_id    UUID NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
@@ -391,3 +426,5 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO pn_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO pn_datos_personales;
 GRANT USAGE ON SCHEMA privado TO pn_datos_personales;
 GRANT SELECT, INSERT, UPDATE, DELETE ON privado.profe_datos_personales TO pn_datos_personales;
+GRANT SELECT, INSERT, UPDATE, DELETE
+    ON privado.acceso, privado.invitacion, privado.sesion TO pn_datos_personales;
