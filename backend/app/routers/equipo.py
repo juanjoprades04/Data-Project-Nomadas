@@ -19,8 +19,12 @@ router = APIRouter(prefix="/equipo", tags=["equipo"])
 
 Rol = Literal["admin", "orientadora"]
 EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-# auth_uid no sale nunca: solo si la persona ya ha entrado alguna vez.
-_COLUMNAS = "id, nombre, email, rol, activo, (auth_uid IS NOT NULL) AS ha_entrado"
+# ha_entrado: si ya ha hecho login alguna vez (la contraseña nunca sale de privado).
+_COLUMNAS = """
+    id, nombre, email, rol, activo,
+    EXISTS (SELECT 1 FROM privado.acceso a
+            WHERE a.miembro_id = miembro_equipo.id AND a.ultimo_login IS NOT NULL) AS ha_entrado
+"""
 
 
 class MiembroNuevo(BaseModel):
@@ -70,12 +74,11 @@ def editar_miembro(conn: Conn, miembro_id: UUID, datos: MiembroCambios) -> dict:
     deja_de_ser_admin = cambios.get("activo") is False or cambios.get("rol") == "orientadora"
     if deja_de_ser_admin:
         _no_dejar_sin_administradoras(conn, miembro_id)
-    fila = actualizar(conn, "miembro_equipo", {"id": miembro_id}, cambios)
-    if fila is None:
+    if actualizar(conn, "miembro_equipo", {"id": miembro_id}, cambios) is None:
         raise HTTPException(404, "Miembro del equipo no encontrado")
-    return {k: fila[k] for k in ("id", "nombre", "email", "rol", "activo")} | {
-        "ha_entrado": fila["auth_uid"] is not None
-    }
+    return conn.execute(
+        f"SELECT {_COLUMNAS} FROM miembro_equipo WHERE id = %s", (miembro_id,)
+    ).fetchone()
 
 
 def _no_dejar_sin_administradoras(conn: Conn, miembro_id: UUID) -> None:
