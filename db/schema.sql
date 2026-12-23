@@ -193,6 +193,17 @@ CREATE TABLE profe_asignatura (
     PRIMARY KEY (profe_id, asignatura)
 );
 
+-- Recursos asignados a mano a una profe concreta (un vídeo, una explicación…),
+-- además de los que ya le tocan por el paso en el que está (recurso.paso_id).
+CREATE TABLE profe_recurso (
+    profe_id      UUID NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    recurso_id    INT  NOT NULL REFERENCES recurso(id) ON DELETE CASCADE,
+    asignado_por  UUID REFERENCES miembro_equipo(id),
+    asignado_en   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    nota          TEXT,                              -- p.ej. 'Mírate esto antes de la entrevista'
+    PRIMARY KEY (profe_id, recurso_id)
+);
+
 -- ---------------------------------------------------------------------
 -- 3. SEGUIMIENTO (el "paquete de DHL")
 -- ---------------------------------------------------------------------

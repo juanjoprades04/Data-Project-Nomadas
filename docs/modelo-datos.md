@@ -18,6 +18,8 @@ erDiagram
     MIEMBRO_EQUIPO ||--o{ PROFE : orienta
     PROFE ||--|| PROFE_DATOS_PERSONALES : "esquema privado"
     PROFE ||--o{ PROFE_ASIGNATURA : "secundaria"
+    PROFE ||--o{ PROFE_RECURSO : "le asignan"
+    RECURSO ||--o{ PROFE_RECURSO : ""
     PROFE ||--o{ EVENTO_PASO : registra
     PASO ||--o{ EVENTO_PASO : ""
     PROFE ||--o{ DOCUMENTO : sube
@@ -41,6 +43,9 @@ erDiagram
             smallint programa_id FK
             date fecha_alta
             enum estado }
+    PROFE_RECURSO { uuid profe_id FK
+                    int recurso_id FK
+                    uuid asignado_por FK }
     PROFE_DATOS_PERSONALES { uuid profe_id PK
                              text nombre
                              text email }
