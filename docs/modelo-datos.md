@@ -8,6 +8,7 @@
 
 ```mermaid
 erDiagram
+    PAIS ||--o{ PROGRAMA : ofrece
     PROGRAMA ||--o{ PASO : tiene
     PASO ||--o{ PASO_DEPENDENCIA : "requiere"
     PASO ||--o{ PASO_DOCUMENTO_REQUERIDO : pide
@@ -22,9 +23,12 @@ erDiagram
     PROFE ||--o{ DOCUMENTO : sube
     TIPO_DOCUMENTO ||--o{ DOCUMENTO : ""
 
+    PAIS { char codigo PK "ISO: IE, FI"
+           text nombre
+           boolean activo }
     PROGRAMA { smallint id PK
-               text codigo
-               char pais }
+               text codigo "único por país"
+               char pais FK }
     PASO { int id PK
            smallint programa_id FK
            text codigo
