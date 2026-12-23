@@ -17,7 +17,7 @@ EstadoPaso = Literal["pendiente", "en_curso", "hecho", "no_aplica"]
 
 
 class ProfeNueva(BaseModel):
-    programa: str = Field(description="Código del programa: creche, primaria o secundaria")
+    programa_id: int = Field(description="Id del programa (GET /programas)")
     fecha_alta: date | None = None
     codigo: str | None = Field(default=None, pattern=r"^P\d{4}$")
 
@@ -35,13 +35,17 @@ class EventoNuevo(BaseModel):
 
 @router.get("/profes")
 def listar_profes(
-    conn: Conn, programa: str | None = None, estado: EstadoProfe | None = None
+    conn: Conn,
+    programa_id: int | None = None,
+    pais: str | None = None,
+    estado: EstadoProfe | None = None,
 ) -> list[dict]:
-    """Listado del panel: cada profe con su paso actual, días en él y ritmo."""
+    """Listado del panel: cada profe con su paso actual, días en él y ritmo.
+    Se puede filtrar por programa (id), país (código ISO) y estado."""
     return conn.execute(
         """
-        SELECT pr.id, pr.codigo, g.codigo AS programa, g.nombre AS programa_nombre,
-               pr.estado, pr.fecha_alta,
+        SELECT pr.id, pr.codigo, pr.programa_id, g.codigo AS programa,
+               g.nombre AS programa_nombre, g.pais, pr.estado, pr.fecha_alta,
                v.paso_id, v.paso, v.dias_en_paso, v.ritmo,
                (SELECT count(*) FROM v_estado_paso s
                  WHERE s.profe_id = pr.id AND s.estado IN ('hecho', 'no_aplica')) AS pasos_hechos,
@@ -49,11 +53,12 @@ def listar_profes(
         FROM profe pr
         JOIN programa g ON g.id = pr.programa_id
         LEFT JOIN v_panel_equipo v ON v.profe_id = pr.id
-        WHERE (%(programa)s::text IS NULL OR g.codigo = %(programa)s)
+        WHERE (%(programa_id)s::int IS NULL OR pr.programa_id = %(programa_id)s)
+          AND (%(pais)s::text IS NULL OR g.pais = upper(%(pais)s))
           AND (%(estado)s::estado_profe IS NULL OR pr.estado = %(estado)s)
         ORDER BY pr.codigo
         """,
-        {"programa": programa, "estado": estado},
+        {"programa_id": programa_id, "pais": pais, "estado": estado},
     ).fetchall()
 
 
@@ -61,7 +66,7 @@ def _profe_o_404(conn: psycopg.Connection, profe_id: UUID) -> dict:
     fila = conn.execute(
         """
         SELECT pr.id, pr.codigo, pr.estado, pr.fecha_alta, pr.programa_id,
-               g.codigo AS programa, g.nombre AS programa_nombre
+               g.codigo AS programa, g.nombre AS programa_nombre, g.pais
         FROM profe pr JOIN programa g ON g.id = pr.programa_id
         WHERE pr.id = %s
         """,
@@ -107,10 +112,12 @@ def ver_profe(conn: Conn, profe_id: UUID) -> dict:
 def crear_profe(conn: Conn, datos: ProfeNueva) -> dict:
     """Alta de una profe. Si no se da código, se asigna el siguiente libre (P0001, P0002…)."""
     programa = conn.execute(
-        "SELECT id FROM programa WHERE codigo = %s", (datos.programa,)
+        "SELECT id, activo FROM programa WHERE id = %s", (datos.programa_id,)
     ).fetchone()
     if programa is None:
-        raise HTTPException(422, f"Programa desconocido: {datos.programa}")
+        raise HTTPException(422, f"Programa desconocido: {datos.programa_id}")
+    if not programa["activo"]:
+        raise HTTPException(422, "El programa está desactivado: no admite altas nuevas")
 
     codigo = datos.codigo
     if codigo is None:
