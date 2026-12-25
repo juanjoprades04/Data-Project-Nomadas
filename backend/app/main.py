@@ -4,6 +4,7 @@ from app import errores
 from app.routers import (
     analitica,
     asignaturas_profe,
+    auth,
     datos_personales,
     dependencias,
     documentos_profe,
@@ -22,6 +23,7 @@ from app.routers import (
 
 app = FastAPI(title="Profes Nómadas API")
 errores.registrar(app)
+app.include_router(auth.router)
 app.include_router(paises.router)
 app.include_router(programas.router)
 app.include_router(pasos.router)
