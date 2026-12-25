@@ -20,4 +20,5 @@ export const RUTAS = [
   { ruta: "/programas/:id", titulo: "Recorrido", cargar: () => seccion("programa") },
   { ruta: "/programas/:id/pasos/:paso", titulo: "Paso", cargar: () => seccion("paso") },
   { ruta: "/tipos-documento", titulo: "Tipos de documento", grupo: "Configuración", cargar: () => seccion("tipos-documento") },
+  { ruta: "/recursos", titulo: "Recursos del aula", grupo: "Configuración", cargar: () => seccion("recursos") },
 ];
