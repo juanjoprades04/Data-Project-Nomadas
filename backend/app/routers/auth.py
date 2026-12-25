@@ -1,7 +1,7 @@
-"""Login: entrar, salir y saber quién eres.
+"""Login: activar la cuenta, entrar, salir y saber quién eres.
 
 Sirve igual para el equipo y para las profes: cada uno entra con su email y la
-contraseña que eligió al activar su cuenta.
+contraseña que eligió al activar su cuenta con el enlace de invitación.
 """
 
 from typing import Annotated
@@ -9,9 +9,9 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, Field
 
-from app import sesion
+from app import cuentas, sesion
 from app.db import Conn
-from app.seguridad import comprobar
+from app.seguridad import cifrar, comprobar
 from app.sesion import UsuarioActual
 
 router = APIRouter(prefix="/auth", tags=["login"])
@@ -26,6 +26,11 @@ class Credenciales(BaseModel):
     password: str = Field(max_length=200)
 
 
+class Activacion(BaseModel):
+    codigo: str = Field(max_length=100)
+    password: str = Field(min_length=10, max_length=200)
+
+
 # Primero el equipo; una profe solo entra si tiene email en sus datos personales.
 _SQL_CUENTA = """
     SELECT a.id, a.password_hash
@@ -36,6 +41,19 @@ _SQL_CUENTA = """
     ORDER BY a.miembro_id IS NULL
     LIMIT 1
 """
+
+
+@router.post("/activar")
+def activar(conn: Conn, datos: Activacion, response: Response) -> dict:
+    """Elige la contraseña con el código del enlace y entra. El enlace queda gastado.
+
+    También sirve para cambiar de contraseña con un enlace nuevo: las sesiones
+    abiertas con la anterior se cierran.
+    """
+    acceso_id = cuentas.activar(conn, datos.codigo, cifrar(datos.password))
+    if acceso_id is None:
+        raise HTTPException(422, "El enlace no es válido, ya se usó o ha caducado: pide uno nuevo")
+    return sesion.abrir(conn, acceso_id, response).publico()
 
 
 @router.post("/login")

@@ -96,3 +96,47 @@ def test_entrar_apunta_el_ultimo_login(admin):
     yo = next(m for m in admin.get("/equipo").json() if m["email"] == "admin@example.com")
     assert yo["estado_acceso"] == "activa"
     assert yo["ultimo_login"] is not None and yo["ultima_actividad"] is not None
+
+
+def _invitar_admin(client):
+    admin_id = next(m["id"] for m in client.get("/equipo").json() if m["rol"] == "admin")
+    enlace = client.post(f"/equipo/{admin_id}/invitacion").json()["enlace"]
+    return enlace.split("codigo=")[1]
+
+
+def _activar(client, codigo, password=CLAVE):
+    return client.post("/auth/activar", json={"codigo": codigo, "password": password})
+
+
+def test_activar_elige_la_contraseña_y_entra(client):
+    r = _activar(client, _invitar_admin(client))
+    assert r.status_code == 200 and r.json()["rol"] == "admin"
+    assert client.get("/auth/yo").status_code == 200
+    client.post("/auth/logout")
+    assert _login(client, "admin@example.com").status_code == 200
+
+
+def test_el_enlace_solo_sirve_una_vez(client):
+    codigo = _invitar_admin(client)
+    _activar(client, codigo)
+    r = _activar(client, codigo, "otra contraseña larga")
+    assert r.status_code == 422 and "pide uno nuevo" in r.json()["detail"]
+
+
+def test_un_enlace_caducado_o_inventado_no_sirve(client, conn):
+    codigo = _invitar_admin(client)
+    conn.execute("UPDATE privado.invitacion SET caduca_en = now() - interval '1 minute'")
+    assert _activar(client, codigo).status_code == 422
+    assert _activar(client, "codigo-inventado").status_code == 422
+
+
+def test_contraseña_demasiado_corta(client):
+    assert _activar(client, _invitar_admin(client), "corta").status_code == 422
+
+
+def test_cambiar_de_contraseña_cierra_las_otras_sesiones(admin):
+    vieja = _login(admin, "admin@example.com").cookies[COOKIE]
+    _activar(admin, _invitar_admin(admin), "la nueva contraseña")
+    assert _login(admin, "admin@example.com").status_code == 401  # la antigua ya no vale
+    admin.cookies.set(COOKIE, vieja)
+    assert admin.get("/auth/yo").status_code == 401

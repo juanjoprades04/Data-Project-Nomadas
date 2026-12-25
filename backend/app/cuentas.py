@@ -47,3 +47,35 @@ def invitar(
         (resumen(codigo), acceso_id, DIAS_INVITACION),
     ).fetchone()["caduca_en"]
     return {"enlace": RUTA_ACTIVAR + codigo, "caduca_en": caduca_en}
+
+
+def activar(conn: psycopg.Connection, codigo: str, password_hash: str) -> UUID | None:
+    """Guarda la contraseña con un enlace válido y lo gasta. Devuelve la cuenta o None.
+
+    Las sesiones que hubiera se cierran: si alguien cambia de contraseña porque la
+    había perdido o se la habían robado, nadie sigue dentro con la antigua.
+    """
+    fila = conn.execute(
+        """
+        SELECT i.acceso_id FROM privado.invitacion i
+        JOIN privado.acceso a ON a.id = i.acceso_id
+        LEFT JOIN miembro_equipo m ON m.id = a.miembro_id
+        WHERE i.codigo_hash = %s AND i.usada_en IS NULL AND i.caduca_en > now()
+          AND (m.activo OR a.profe_id IS NOT NULL)
+        FOR UPDATE OF i
+        """,
+        (resumen(codigo),),
+    ).fetchone()
+    if fila is None:
+        return None
+    acceso_id = fila["acceso_id"]
+    conn.execute(
+        "UPDATE privado.invitacion SET usada_en = now() WHERE codigo_hash = %s",
+        (resumen(codigo),),
+    )
+    conn.execute(
+        "UPDATE privado.acceso SET password_hash = %s, activado_en = now() WHERE id = %s",
+        (password_hash, acceso_id),
+    )
+    conn.execute("DELETE FROM privado.sesion WHERE acceso_id = %s", (acceso_id,))
+    return acceso_id
