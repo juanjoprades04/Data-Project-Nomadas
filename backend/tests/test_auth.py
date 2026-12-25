@@ -6,8 +6,9 @@ Usan el cliente `anonimo`: la sesión sale de la cookie, como en el navegador.
 import pytest
 
 from app.cuentas import invitar
+from app.main import app
 from app.seguridad import cifrar
-from app.sesion import COOKIE
+from app.sesion import COOKIE, usuario_opcional
 
 CLAVE = "contraseña de prueba"
 
@@ -142,3 +143,38 @@ def test_cambiar_de_contraseña_cierra_las_otras_sesiones(admin, conn):
     assert _login(admin, "admin@example.com").status_code == 401  # la antigua ya no vale
     admin.cookies.set(COOKIE, vieja)
     assert admin.get("/auth/yo").status_code == 401
+
+
+def test_reactivar_no_resucita_las_sesiones_viejas(admin, conn):
+    vieja = _login(admin, "admin@example.com").cookies[COOKIE]
+    yo = admin.get("/auth/yo").json()["id"]
+    admin.post("/equipo", json={"nombre": "Ana", "email": "ana@example.com", "rol": "admin"})
+    admin.patch(f"/equipo/{yo}", json={"activo": False})
+    conn.execute("UPDATE miembro_equipo SET activo = true WHERE id = %s", (yo,))
+    admin.cookies.set(COOKIE, vieja)
+    assert admin.get("/auth/yo").status_code == 401  # tiene que volver a entrar
+
+
+def _profe_que_entra(anonimo, conn):
+    _con_contraseña(conn, profe_codigo="P0005")  # Lucía Martín
+    _login(anonimo, "lucia.martin@example.com")
+    return conn.execute("SELECT id FROM profe WHERE codigo = 'P0005'").fetchone()["id"]
+
+
+def test_una_profe_que_abandona_deja_de_entrar(anonimo, conn, como):
+    lucia = _profe_que_entra(anonimo, conn)
+    cookie = anonimo.cookies[COOKIE]
+    admin = como("admin")
+    assert admin.patch(f"/profes/{lucia}", json={"estado": "abandono"}).status_code == 200
+    assert admin.post(f"/profes/{lucia}/invitacion").status_code == 422
+    app.dependency_overrides.pop(usuario_opcional)  # vuelve a ser el navegador de Lucía
+    anonimo.cookies.set(COOKIE, cookie)
+    assert anonimo.get("/auth/yo").status_code == 401
+    assert _login(anonimo, "lucia.martin@example.com").status_code == 401
+
+
+def test_una_profe_finalizada_sigue_entrando(anonimo, conn):
+    lucia = _profe_que_entra(anonimo, conn)
+    conn.execute("UPDATE profe SET estado = 'finalizada' WHERE id = %s", (lucia,))
+    assert anonimo.get("/auth/yo").status_code == 200
+    assert _login(anonimo, "lucia.martin@example.com").status_code == 200

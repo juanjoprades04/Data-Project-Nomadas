@@ -32,12 +32,12 @@ class Activacion(BaseModel):
 
 
 # Primero el equipo; una profe solo entra si tiene email en sus datos personales.
-_SQL_CUENTA = """
+_SQL_CUENTA = f"""
     SELECT a.id, a.password_hash
     FROM privado.acceso a
-    LEFT JOIN miembro_equipo m ON m.id = a.miembro_id
+    {cuentas.TITULAR}
     LEFT JOIN privado.profe_datos_personales d ON d.profe_id = a.profe_id
-    WHERE (m.email = %(email)s AND m.activo) OR d.email = %(email)s
+    WHERE (m.email = %(email)s OR d.email = %(email)s) AND {cuentas.PUEDE_ENTRAR}
     ORDER BY a.miembro_id IS NULL
     LIMIT 1
 """

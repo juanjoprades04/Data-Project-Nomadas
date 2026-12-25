@@ -15,6 +15,16 @@ from app.seguridad import nuevo_codigo, resumen
 DIAS_INVITACION = 7
 RUTA_ACTIVAR = "/#/activar?codigo="
 
+# Quién puede entrar: alguien del equipo que siga activo o una profe que no haya
+# abandonado (una profe finalizada sí entra, para consultar su recorrido y sus
+# documentos). Una sola regla para el login, la sesión y la activación. Las consultas
+# que la usan llaman "a" a privado.acceso y añaden TITULAR para unir a su dueña.
+TITULAR = """
+    LEFT JOIN miembro_equipo m ON m.id = a.miembro_id
+    LEFT JOIN profe p ON p.id = a.profe_id
+"""
+PUEDE_ENTRAR = "(m.activo OR p.estado <> 'abandono')"
+
 _SQL_CUENTA = {
     "miembro_id": (
         "INSERT INTO privado.acceso (miembro_id) VALUES (%s) "
@@ -56,12 +66,12 @@ def activar(conn: psycopg.Connection, codigo: str, password_hash: str) -> UUID |
     había perdido o se la habían robado, nadie sigue dentro con la antigua.
     """
     fila = conn.execute(
-        """
+        f"""
         SELECT i.acceso_id FROM privado.invitacion i
         JOIN privado.acceso a ON a.id = i.acceso_id
-        LEFT JOIN miembro_equipo m ON m.id = a.miembro_id
+        {TITULAR}
         WHERE i.codigo_hash = %s AND i.usada_en IS NULL AND i.caduca_en > now()
-          AND (m.activo OR a.profe_id IS NOT NULL)
+          AND {PUEDE_ENTRAR}
         FOR UPDATE OF i
         """,
         (resumen(codigo),),
@@ -79,3 +89,18 @@ def activar(conn: psycopg.Connection, codigo: str, password_hash: str) -> UUID |
     )
     conn.execute("DELETE FROM privado.sesion WHERE acceso_id = %s", (acceso_id,))
     return acceso_id
+
+
+def cerrar_sesiones(
+    conn: psycopg.Connection, *, miembro_id: UUID | None = None, profe_id: UUID | None = None
+) -> None:
+    """Echa a alguien de todos sus dispositivos (al desactivarla o si abandona).
+
+    Ya no podría entrar igualmente, pero así sus sesiones no vuelven a valer si se la
+    reactiva: tendrá que entrar otra vez con su contraseña.
+    """
+    conn.execute(
+        "DELETE FROM privado.sesion WHERE acceso_id IN "
+        "(SELECT id FROM privado.acceso WHERE miembro_id = %s OR profe_id = %s)",
+        (miembro_id, profe_id),
+    )
