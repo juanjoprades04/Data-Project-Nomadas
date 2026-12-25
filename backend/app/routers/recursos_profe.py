@@ -9,14 +9,13 @@ from pydantic import BaseModel, Field
 
 from app.crud import borrar
 from app.db import Conn
+from app.sesion import UsuarioActual
 
 router = APIRouter(prefix="/profes/{profe_id}/recursos", tags=["recursos de la profe"])
 
 
 class Asignacion(BaseModel):
     nota: str | None = Field(default=None, max_length=1000)
-    # Provisional hasta el login: luego saldrá de la sesión de la administradora.
-    asignado_por: UUID | None = None
 
 
 def _profe_o_404(conn: Conn, profe_id: UUID) -> None:
@@ -55,8 +54,11 @@ def recursos_de_la_profe(conn: Conn, profe_id: UUID) -> list[dict]:
 
 
 @router.put("/{recurso_id}")
-def asignar_recurso(conn: Conn, profe_id: UUID, recurso_id: int, datos: Asignacion) -> dict:
-    """Asigna el recurso a la profe o, si ya lo tenía, cambia la nota."""
+def asignar_recurso(
+    conn: Conn, usuario: UsuarioActual, profe_id: UUID, recurso_id: int, datos: Asignacion
+) -> dict:
+    """Asigna el recurso a la profe o, si ya lo tenía, cambia la nota. Quién lo asignó
+    sale de la sesión y no cambia al editar la nota."""
     _profe_o_404(conn, profe_id)
     return conn.execute(
         """
@@ -65,7 +67,7 @@ def asignar_recurso(conn: Conn, profe_id: UUID, recurso_id: int, datos: Asignaci
         ON CONFLICT (profe_id, recurso_id) DO UPDATE SET nota = EXCLUDED.nota
         RETURNING *
         """,
-        (profe_id, recurso_id, datos.nota, datos.asignado_por),
+        (profe_id, recurso_id, datos.nota, usuario.id),
     ).fetchone()
 
 

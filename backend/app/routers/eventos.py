@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import AfterValidator, BaseModel, Field
 
 from app.db import Conn
+from app.sesion import UsuarioActual
 
 router = APIRouter(prefix="/profes/{profe_id}/eventos", tags=["eventos de la profe"])
 
@@ -35,8 +36,6 @@ class EventoNuevo(BaseModel):
     fecha_real: FechaReal = Field(default=None, description="Si se marca 'hecho' sin fecha, hoy")
     fecha_aproximada: bool = Field(default=False, description="La fecha es una estimación")
     nota: str | None = Field(default=None, max_length=500)
-    # Provisional hasta el login: luego saldrá de la sesión de la administradora.
-    registrado_por: UUID | None = None
 
 
 class Correccion(BaseModel):
@@ -44,7 +43,6 @@ class Correccion(BaseModel):
     fecha_real: FechaReal = None
     fecha_aproximada: bool = False
     motivo: str = Field(min_length=3, max_length=400, description="Por qué se corrige")
-    registrado_por: UUID | None = None
 
 
 def _profe_o_404(conn: psycopg.Connection, profe_id: UUID) -> dict:
@@ -60,6 +58,7 @@ def _insertar(
     paso_id: int,
     datos: EventoNuevo | Correccion,
     nota: str | None,
+    registrado_por: UUID,
 ) -> dict:
     fecha = datos.fecha_real
     if datos.estado == "hecho" and fecha is None:
@@ -77,7 +76,7 @@ def _insertar(
             datos.estado,
             fecha,
             datos.fecha_aproximada,
-            datos.registrado_por,
+            registrado_por,
             nota,
         ),
     ).fetchone()
@@ -102,17 +101,22 @@ def historial(conn: Conn, profe_id: UUID) -> list[dict]:
 
 
 @router.post("", status_code=201)
-def registrar_evento(conn: Conn, profe_id: UUID, datos: EventoNuevo) -> dict:
-    """Apunta un cambio de estado de un paso de su programa."""
+def registrar_evento(
+    conn: Conn, usuario: UsuarioActual, profe_id: UUID, datos: EventoNuevo
+) -> dict:
+    """Apunta un cambio de estado de un paso de su programa. Quién lo registra sale de
+    la sesión: no se puede apuntar en nombre de otra persona."""
     profe = _profe_o_404(conn, profe_id)
     paso = conn.execute("SELECT programa_id FROM paso WHERE id = %s", (datos.paso_id,)).fetchone()
     if paso is None or paso["programa_id"] != profe["programa_id"]:
         raise HTTPException(422, "Ese paso no es del programa de la profe")
-    return _insertar(conn, profe_id, datos.paso_id, datos, datos.nota)
+    return _insertar(conn, profe_id, datos.paso_id, datos, datos.nota, usuario.id)
 
 
 @router.post("/{evento_id}/correccion", status_code=201)
-def corregir_evento(conn: Conn, profe_id: UUID, evento_id: int, datos: Correccion) -> dict:
+def corregir_evento(
+    conn: Conn, usuario: UsuarioActual, profe_id: UUID, evento_id: int, datos: Correccion
+) -> dict:
     """Corrige un evento mal apuntado con otro nuevo del mismo paso. El original se queda
     en el historial: así se sabe qué pasó, qué se corrigió y por qué."""
     _profe_o_404(conn, profe_id)
@@ -122,7 +126,7 @@ def corregir_evento(conn: Conn, profe_id: UUID, evento_id: int, datos: Correccio
     if original is None:
         raise HTTPException(404, "Ese evento no es de esta profe")
     nota = f"Corrige el evento #{evento_id}: {datos.motivo}"
-    return _insertar(conn, profe_id, original["paso_id"], datos, nota)
+    return _insertar(conn, profe_id, original["paso_id"], datos, nota, usuario.id)
 
 
 @router.api_route("/{evento_id}", methods=["PUT", "PATCH", "DELETE"], status_code=405)

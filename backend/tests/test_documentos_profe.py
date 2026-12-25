@@ -71,18 +71,14 @@ def test_caducidad_segun_el_tipo(client, profe):
 def test_revisar(client, profe):
     url, _ = profe
     doc = _subir(client, url, _tipo(client, "titulo")).json()
-    orientadora = client.get("/equipo").json()[0]
     r = client.patch(
         f"{url}/{doc['id']}",
-        json={
-            "estado": "rechazado",
-            "comentario_revision": "Falta la apostilla",
-            "revisado_por": orientadora["id"],
-        },
+        json={"estado": "rechazado", "comentario_revision": "Falta la apostilla"},
     )
     assert r.status_code == 200
     revisado = r.json()
-    assert (revisado["estado"], revisado["revisado_por"]) == ("rechazado", orientadora["nombre"])
+    # La revisora es quien tiene la sesión (la administradora del seed).
+    assert (revisado["estado"], revisado["revisado_por"]) == ("rechazado", "Administradora Demo")
 
 
 def test_borrar_quita_fila_y_fichero(client, profe):
