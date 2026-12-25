@@ -40,19 +40,23 @@ def listar_profes(
     pais: str | None = None,
     estado: EstadoProfe | None = None,
 ) -> list[dict]:
-    """Listado del panel: cada profe con su paso actual, días en él y ritmo.
+    """Listado del panel: cada profe con su paso actual, días en él, ritmo y su acceso
+    (si está invitada o ya entra, y cuándo entró por última vez).
     Se puede filtrar por programa (id), país (código ISO) y estado."""
     return conn.execute(
         """
         SELECT pr.id, pr.codigo, pr.programa_id, g.codigo AS programa,
                g.nombre AS programa_nombre, g.pais, pr.estado, pr.fecha_alta,
                v.paso_id, v.paso, v.dias_en_paso, v.ritmo,
+               coalesce(a.estado, 'sin_invitar') AS estado_acceso,
+               a.ultimo_login, a.ultima_actividad,
                (SELECT count(*) FROM v_estado_paso s
                  WHERE s.profe_id = pr.id AND s.estado IN ('hecho', 'no_aplica')) AS pasos_hechos,
                (SELECT count(*) FROM paso p WHERE p.programa_id = pr.programa_id) AS pasos_total
         FROM profe pr
         JOIN programa g ON g.id = pr.programa_id
         LEFT JOIN v_panel_equipo v ON v.profe_id = pr.id
+        LEFT JOIN privado.v_acceso a ON a.profe_id = pr.id
         WHERE (%(programa_id)s::int IS NULL OR pr.programa_id = %(programa_id)s)
           AND (%(pais)s::text IS NULL OR g.pais = upper(%(pais)s))
           AND (%(estado)s::estado_profe IS NULL OR pr.estado = %(estado)s)
@@ -67,9 +71,12 @@ def _profe_o_404(conn: psycopg.Connection, profe_id: UUID) -> dict:
         """
         SELECT pr.id, pr.codigo, pr.estado, pr.fecha_alta, pr.programa_id,
                g.codigo AS programa, g.nombre AS programa_nombre, g.pais,
-               pr.vive_en_destino, pr.orientadora_id, m.nombre AS orientadora
+               pr.vive_en_destino, pr.orientadora_id, m.nombre AS orientadora,
+               coalesce(a.estado, 'sin_invitar') AS estado_acceso,
+               a.ultimo_login, a.ultima_actividad
         FROM profe pr JOIN programa g ON g.id = pr.programa_id
         LEFT JOIN miembro_equipo m ON m.id = pr.orientadora_id
+        LEFT JOIN privado.v_acceso a ON a.profe_id = pr.id
         WHERE pr.id = %s
         """,
         (profe_id,),

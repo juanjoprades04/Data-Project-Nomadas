@@ -13,9 +13,10 @@ def admin(client):
     return r.json()
 
 
-def test_alta_guarda_el_email_en_minusculas_y_no_ha_entrado(admin):
+def test_alta_guarda_el_email_en_minusculas_y_sin_invitar(admin):
     assert admin["email"] == "ana@example.com"
-    assert admin["activo"] is True and admin["ha_entrado"] is False
+    assert admin["activo"] is True
+    assert (admin["estado_acceso"], admin["ultimo_login"]) == ("sin_invitar", None)
     assert "password_hash" not in admin
 
 
