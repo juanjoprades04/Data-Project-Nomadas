@@ -1,0 +1,40 @@
+/* Distribución de la página: menú lateral a la izquierda y la sección a la derecha. */
+
+.app { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+
+.lateral {
+  background: var(--panel); border-right: 1px solid var(--borde);
+  padding: 1.2rem .8rem; display: flex; flex-direction: column; gap: 1.2rem;
+}
+.marca {
+  font-weight: 700; font-size: 1.05rem; color: var(--texto);
+  text-decoration: none; padding: 0 .6rem;
+}
+
+#menu { display: flex; flex-direction: column; gap: .15rem; }
+#menu .grupo {
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--suave); margin: .9rem .6rem .3rem;
+}
+#menu a {
+  color: var(--texto); text-decoration: none; padding: .45rem .6rem; border-radius: 8px;
+}
+#menu a:hover { background: var(--fondo); }
+#menu a[aria-current="page"] { background: var(--primario-suave); color: var(--primario); font-weight: 600; }
+
+#contenido { padding: 1.6rem 2rem; max-width: 1200px; width: 100%; outline: none; }
+
+/* Cabecera de cada sección: título a la izquierda, acciones a la derecha. */
+.cabecera {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+/* Móvil: el menú pasa arriba. */
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .lateral { border-right: 0; border-bottom: 1px solid var(--borde); }
+  #menu { flex-direction: row; flex-wrap: wrap; }
+  #menu .grupo { display: none; }
+  #contenido { padding: 1.2rem 1rem; }
+}

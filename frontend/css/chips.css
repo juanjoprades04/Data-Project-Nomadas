@@ -1,0 +1,11 @@
+/* Etiquetas de estado (js/ui/chips.js). */
+
+.chip {
+  display: inline-block; padding: .12rem .55rem; border-radius: 999px;
+  font-size: .8rem; font-weight: 600; white-space: nowrap;
+}
+.chip-ok { background: #e3f4ec; color: var(--ok); }
+.chip-aviso { background: #fdf0e3; color: var(--aviso); }
+.chip-error { background: #fde7ee; color: var(--error); }
+.chip-info { background: var(--primario-suave); color: var(--primario); }
+.chip-neutro { background: #eef0f3; color: var(--suave); }

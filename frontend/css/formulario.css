@@ -1,0 +1,21 @@
+/* Formularios (js/ui/formulario.js). */
+
+.formulario { display: flex; flex-direction: column; gap: .9rem; }
+.campo { display: flex; flex-direction: column; gap: .3rem; }
+.campo > label { font-weight: 600; font-size: .9rem; }
+.campo.casilla label { font-weight: 400; display: flex; align-items: center; gap: .4rem; }
+.campo input:not([type="checkbox"]), .campo select, .campo textarea {
+  font: inherit; padding: .5rem .65rem; border: 1px solid var(--borde); border-radius: 8px;
+  background: var(--panel); color: var(--texto); width: 100%;
+}
+.campo input[readonly] { background: var(--fondo); color: var(--suave); }
+.campo input[aria-invalid="true"], .campo select[aria-invalid="true"],
+.campo textarea[aria-invalid="true"] { border-color: var(--error); }
+.ayuda { color: var(--suave); font-size: .82rem; margin: 0; }
+.error-campo { color: var(--error); font-size: .82rem; margin: 0; }
+.error-form {
+  background: #fde7ee; color: var(--error); border-radius: 8px; padding: .6rem .8rem; margin: 0;
+}
+.formulario .acciones { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .4rem; }
+.dialogo.ancho { width: min(560px, calc(100vw - 2rem)); }
+.dialogo.ancho h2 { margin-bottom: 1rem; }
