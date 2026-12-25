@@ -9,6 +9,7 @@
 // API: GET /paises · POST /paises · PATCH /paises/{codigo} · DELETE /paises/{codigo}
 
 import { api } from "../../js/api.js";
+import { ir } from "../../js/router.js";
 import { avisar, avisarError } from "../../js/ui/avisos.js";
 import { chip } from "../../js/ui/chips.js";
 import { confirmar } from "../../js/ui/confirmar.js";
@@ -39,7 +40,7 @@ export function montar(contenedor) {
         "div",
         {},
         el("h1", {}, "Países"),
-        el("p", { class: "sub" }, "A dónde se lleva a las profes. Cada uno tiene sus programas."),
+        el("p", { class: "sub" }, "A dónde se lleva a las profes. Pulsa uno para ver sus programas."),
       ),
       el("button", { class: "btn primario", onclick: () => crear(recargar) }, "+ Nuevo país"),
     ),
@@ -65,6 +66,7 @@ function tablaDePaises(paises, recargar) {
   return tabla({
     filas: paises,
     vacio: "Todavía no hay países. Crea el primero con «Nuevo país».",
+    alPulsar: (p) => ir(`#/programas?pais=${p.codigo}`),
     columnas: [
       { titulo: "Código", valor: (p) => p.codigo, ordenar: (p) => p.codigo },
       { titulo: "Nombre", valor: (p) => p.nombre, ordenar: (p) => p.nombre },
