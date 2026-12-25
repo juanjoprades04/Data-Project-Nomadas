@@ -20,3 +20,7 @@ th .ordenar {
 }
 th .ordenar:hover { color: var(--texto); }
 .vacio { color: var(--suave); text-align: center; padding: 2rem 1rem; margin: 0; }
+
+/* Botones de cada fila, alineados a la derecha. */
+td.acciones-fila { text-align: right; }
+div.acciones-fila { display: inline-flex; gap: .35rem; }
