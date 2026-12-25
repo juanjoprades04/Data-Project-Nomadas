@@ -1,0 +1,39 @@
+/* Base común: colores, letra y elementos sueltos. Las secciones no redefinen esto. */
+
+:root {
+  --fondo: #f6f7f9;
+  --panel: #ffffff;
+  --texto: #1d2430;
+  --suave: #667085;
+  --borde: #e4e7ec;
+  --primario: #0f6e5c;
+  --primario-hover: #0b5a4b;
+  --primario-suave: #e7f3f0;
+  --ok: #12805c;
+  --aviso: #b54708;
+  --error: #c01048;
+  --radio: 10px;
+  --sombra: 0 1px 2px rgb(16 24 40 / 6%);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.45; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.15rem; }
+h3 {
+  font-size: .8rem; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--suave); margin: 1.5rem 0 .6rem;
+}
+p { margin: 0 0 .8rem; }
+a { color: var(--primario); }
+.sub { color: var(--suave); margin: .25rem 0 0; font-size: .9rem; }
+
+:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+
+/* Enlace para saltar el menú con el teclado: solo se ve al enfocarlo. */
+.saltar { position: absolute; left: -999px; top: .5rem; }
+.saltar:focus { left: .5rem; z-index: 10; background: var(--panel); padding: .4rem .8rem; }
