@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app import errores
+from app.permisos import CONFIGURACION, EQUIPO
 from app.routers import (
     analitica,
     asignaturas_profe,
@@ -23,23 +24,36 @@ from app.routers import (
 
 app = FastAPI(title="Profes Nómadas API")
 errores.registrar(app)
+
+# Sin sesión: solo el login (cada endpoint de auth decide).
 app.include_router(auth.router)
-app.include_router(paises.router)
-app.include_router(programas.router)
-app.include_router(pasos.router)
-app.include_router(dependencias.router)
-app.include_router(tipos_documento.router)
-app.include_router(documentos_requeridos.router)
-app.include_router(recursos.router)
-app.include_router(recursos_profe.router)
-app.include_router(equipo.router)
-app.include_router(invitaciones.router)
-app.include_router(profes.router)
-app.include_router(asignaturas_profe.router)
-app.include_router(datos_personales.router)
-app.include_router(eventos.router)
-app.include_router(documentos_profe.router)
-app.include_router(analitica.router)
+
+# Configuración de los recorridos y equipo: el equipo lo ve, solo una administradora lo cambia.
+CONFIGURACION_Y_EQUIPO = [
+    paises,
+    programas,
+    pasos,
+    dependencias,
+    tipos_documento,
+    documentos_requeridos,
+    recursos,
+    equipo,
+]
+# Seguimiento de las profes: cualquiera del equipo (admin u orientadora).
+SEGUIMIENTO = [
+    profes,
+    asignaturas_profe,
+    datos_personales,
+    eventos,
+    documentos_profe,
+    recursos_profe,
+    invitaciones,
+    analitica,
+]
+for modulo in CONFIGURACION_Y_EQUIPO:
+    app.include_router(modulo.router, dependencies=CONFIGURACION)
+for modulo in SEGUIMIENTO:
+    app.include_router(modulo.router, dependencies=EQUIPO)
 
 
 @app.get("/health")

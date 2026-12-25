@@ -1,10 +1,15 @@
 """Fixtures compartidas por todos los tests de la API.
 
-Los tests que usan `client` trabajan contra una base de datos real (schema.sql + seed.sql)
-dentro de una transacción que se deshace al final. Se saltan si no hay DATABASE_URL.
+Los tests trabajan contra una base de datos real (schema.sql + seed.sql) dentro de una
+transacción que se deshace al final. Se saltan si no hay DATABASE_URL.
+
+- `client`: entra como la administradora del seed (casi todos los tests).
+- `anonimo`: sin sesión, para probar el login de verdad.
+- `como("orientadora")` / `como("profe")`: para probar los permisos de cada rol.
 """
 
 import os
+import uuid
 
 import psycopg
 import pytest
@@ -13,6 +18,7 @@ from psycopg.rows import dict_row
 
 from app.db import get_conn
 from app.main import app
+from app.sesion import Usuario, usuario_opcional
 
 
 @pytest.fixture
@@ -28,7 +34,7 @@ def conn():
 
 
 @pytest.fixture
-def client(conn):
+def anonimo(conn):
     def conn_de_test():
         # Dentro de la transacción del test, cada petición va en un savepoint: si falla
         # (p. ej. un 409), se deshace solo esa petición y el test puede seguir.
@@ -43,3 +49,35 @@ def client(conn):
             yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
+
+
+def _usuario(conn, rol: str) -> Usuario:
+    """Usuario del seed con ese rol. No crea sesión: el login se prueba en test_auth."""
+    if rol == "profe":
+        fila = conn.execute(
+            "SELECT p.id, d.nombre, d.email FROM profe p "
+            "JOIN privado.profe_datos_personales d ON d.profe_id = p.id WHERE p.codigo = 'P0005'"
+        ).fetchone()
+        return Usuario(uuid.uuid4(), "profe", fila["id"], fila["nombre"], fila["email"], "profe")
+    fila = conn.execute(
+        "SELECT id, nombre, email FROM miembro_equipo WHERE rol = %s ORDER BY email LIMIT 1",
+        (rol,),
+    ).fetchone()
+    return Usuario(uuid.uuid4(), "equipo", fila["id"], fila["nombre"], fila["email"], rol)
+
+
+@pytest.fixture
+def como(anonimo, conn):
+    """como("orientadora") devuelve el cliente con la sesión de alguien con ese rol."""
+
+    def entrar(rol: str) -> TestClient:
+        usuario = _usuario(conn, rol)
+        app.dependency_overrides[usuario_opcional] = lambda: usuario
+        return anonimo
+
+    return entrar
+
+
+@pytest.fixture
+def client(como):
+    return como("admin")
