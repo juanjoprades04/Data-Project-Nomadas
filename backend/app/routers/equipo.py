@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from app.crud import actualizar
+from app.cuentas import cerrar_sesiones
 from app.db import Conn
 
 router = APIRouter(prefix="/equipo", tags=["equipo"])
@@ -77,6 +78,8 @@ def editar_miembro(conn: Conn, miembro_id: UUID, datos: MiembroCambios) -> dict:
         _no_dejar_sin_administradoras(conn, miembro_id)
     if actualizar(conn, "miembro_equipo", {"id": miembro_id}, cambios) is None:
         raise HTTPException(404, "Miembro del equipo no encontrado")
+    if cambios.get("activo") is False:
+        cerrar_sesiones(conn, miembro_id=miembro_id)
     return _ver(conn, miembro_id)
 
 

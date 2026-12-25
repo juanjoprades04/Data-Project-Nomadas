@@ -16,6 +16,7 @@ from uuid import UUID
 import psycopg
 from fastapi import Cookie, Depends, HTTPException, Response
 
+from app.cuentas import PUEDE_ENTRAR, TITULAR
 from app.db import Conn
 from app.seguridad import nuevo_codigo, resumen
 
@@ -78,14 +79,14 @@ def cerrar(conn: psycopg.Connection, codigo: str | None, response: Response) -> 
     response.delete_cookie(COOKIE, path="/")
 
 
-_SQL_USUARIO = """
+_SQL_USUARIO = f"""
     SELECT a.id AS acceso_id,
            m.id AS miembro_id, m.nombre AS miembro_nombre, m.email AS miembro_email, m.rol,
            a.profe_id, d.nombre AS profe_nombre, d.email AS profe_email
     FROM privado.acceso a
-    LEFT JOIN miembro_equipo m ON m.id = a.miembro_id
+    {TITULAR}
     LEFT JOIN privado.profe_datos_personales d ON d.profe_id = a.profe_id
-    WHERE (m.activo OR a.profe_id IS NOT NULL)  -- desactivada = ya no entra
+    WHERE {PUEDE_ENTRAR}
 """
 _POR_SESION = (
     "AND a.id = (SELECT acceso_id FROM privado.sesion WHERE codigo_hash = %s AND caduca_en > now())"

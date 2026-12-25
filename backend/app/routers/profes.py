@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.crud import actualizar
+from app.cuentas import cerrar_sesiones
 from app.db import Conn
 
 router = APIRouter(tags=["profes"])
@@ -162,6 +163,8 @@ def editar_profe(conn: Conn, profe_id: UUID, datos: ProfeCambios) -> dict:
     if nuevo_programa is not None and nuevo_programa != profe["programa_id"]:
         _puede_cambiar_de_programa(conn, profe_id, nuevo_programa)
     actualizar(conn, "profe", {"id": profe_id}, cambios)
+    if cambios.get("estado") == "abandono":
+        cerrar_sesiones(conn, profe_id=profe_id)  # deja de entrar a su vista
     return _profe_o_404(conn, profe_id)
 
 
