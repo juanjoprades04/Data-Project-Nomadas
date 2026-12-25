@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from app import almacenamiento
 from app.crud import actualizar
 from app.db import Conn
+from app.sesion import UsuarioActual
 
 router = APIRouter(prefix="/profes/{profe_id}/documentos", tags=["documentos de la profe"])
 
@@ -39,8 +40,6 @@ class Revision(BaseModel):
     comentario_revision: str | None = Field(default=None, max_length=1000)
     fecha_emision: date | None = None
     paso_id: int | None = None
-    # Provisional hasta el login: luego saldrá de la sesión de la administradora.
-    revisado_por: UUID | None = None
 
 
 _SELECT = """
@@ -163,12 +162,17 @@ def descargar_documento(conn: Conn, profe_id: UUID, doc_id: UUID) -> Response:
 
 
 @router.patch("/{doc_id}")
-def revisar_documento(conn: Conn, profe_id: UUID, doc_id: UUID, datos: Revision) -> dict:
-    """Revisión: estado (aprobado, rechazado…), comentario y quién lo revisó. También
-    se puede corregir la fecha de emisión o el paso al que corresponde."""
+def revisar_documento(
+    conn: Conn, usuario: UsuarioActual, profe_id: UUID, doc_id: UUID, datos: Revision
+) -> dict:
+    """Revisión: estado (aprobado, rechazado…) y comentario. También se puede corregir
+    la fecha de emisión o el paso al que corresponde. Quien cambia el estado o el
+    comentario queda como revisora (sale de la sesión)."""
     profe = _profe_o_404(conn, profe_id)
     _documento_o_404(conn, profe_id, doc_id)
     cambios = datos.model_dump(exclude_unset=True)
+    if {"estado", "comentario_revision"} & cambios.keys():
+        cambios["revisado_por"] = usuario.id
     _paso_de_su_programa(conn, cambios.get("paso_id"), profe["programa_id"])
     actualizar(conn, "documento", {"id": doc_id}, cambios)
     return conn.execute(_SELECT + "WHERE d.id = %s", (doc_id,)).fetchone()

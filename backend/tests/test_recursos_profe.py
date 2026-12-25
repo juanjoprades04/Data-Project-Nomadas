@@ -60,3 +60,11 @@ def test_profe_o_recurso_inexistente(client, escena):
     assert client.get(f"/profes/{NADIE}/recursos").status_code == 404
     assert client.put(f"/profes/{NADIE}/recursos/{general}", json={}).status_code == 404
     assert client.put(f"/profes/{profe}/recursos/99999", json={}).status_code == 422
+
+
+def test_quien_asigna_sale_de_la_sesion_y_no_cambia_al_editar_la_nota(client, como, escena):
+    profe, _, general = escena
+    como("orientadora").put(f"/profes/{profe}/recursos/{general}", json={"nota": "Míralo"})
+    como("admin").put(f"/profes/{profe}/recursos/{general}", json={"nota": "Míralo ya"})
+    recurso = _recursos(client, profe)["Entrevistas"]
+    assert (recurso["nota"], recurso["asignado_por"]) == ("Míralo ya", "Orientadora Demo")
