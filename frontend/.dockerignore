@@ -1,0 +1,4 @@
+# Lo que no se sirve al navegador (nginx.conf sí entra: el Dockerfile lo coloca y lo quita)
+Dockerfile
+.dockerignore
+README.md
