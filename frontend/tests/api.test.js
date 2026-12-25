@@ -1,4 +1,4 @@
-// Tests de js/api.js sin navegador: `node --test tests/` (Node 20 o más).
+// Tests de js/api.js sin navegador: `node --test tests/*.test.js` (Node 22 o más).
 // fetch y location se sustituyen por versiones de prueba.
 
 import assert from "node:assert/strict";
