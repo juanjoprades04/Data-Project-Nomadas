@@ -16,11 +16,19 @@ from app.main import app
 
 
 @pytest.fixture
-def client():
+def conn():
+    """Conexión a la base de datos de prueba, para mirar lo que la API no enseña."""
     if not os.environ.get("DATABASE_URL"):
         pytest.skip("sin DATABASE_URL no hay base de datos")
     conn = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
+
+@pytest.fixture
+def client(conn):
     def conn_de_test():
         # Dentro de la transacción del test, cada petición va en un savepoint: si falla
         # (p. ej. un 409), se deshace solo esa petición y el test puede seguir.
@@ -35,4 +43,3 @@ def client():
             yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
-        conn.close()

@@ -10,6 +10,7 @@ from app.routers import (
     documentos_requeridos,
     equipo,
     eventos,
+    invitaciones,
     paises,
     pasos,
     profes,
@@ -30,6 +31,7 @@ app.include_router(documentos_requeridos.router)
 app.include_router(recursos.router)
 app.include_router(recursos_profe.router)
 app.include_router(equipo.router)
+app.include_router(invitaciones.router)
 app.include_router(profes.router)
 app.include_router(asignaturas_profe.router)
 app.include_router(datos_personales.router)
