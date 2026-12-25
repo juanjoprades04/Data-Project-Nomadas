@@ -11,11 +11,13 @@ from fastapi import APIRouter, HTTPException
 
 from app.cuentas import invitar
 from app.db import Conn
+from app.permisos import SOLO_ADMIN
 
 router = APIRouter(tags=["invitaciones"])
 
 
-@router.post("/equipo/{miembro_id}/invitacion", status_code=201)
+# Dar acceso a alguien del equipo es cosa de una administradora; a una profe, de cualquiera.
+@router.post("/equipo/{miembro_id}/invitacion", status_code=201, dependencies=SOLO_ADMIN)
 def invitar_miembro(conn: Conn, miembro_id: UUID) -> dict:
     miembro = conn.execute(
         "SELECT activo FROM miembro_equipo WHERE id = %s", (miembro_id,)

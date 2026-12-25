@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from psycopg import Connection, sql
 
 from app.db import Conn
+from app.permisos import SOLO_ADMIN
 
 router = APIRouter(prefix="/analitica", tags=["analítica"])
 
@@ -81,7 +82,7 @@ def acciones_de_la_profe(conn: Conn, profe_id: UUID) -> list[dict]:
     return _vista(conn, "v_gestion_acciones", "orden", profe_id=profe_id)
 
 
-@router.post("/recalcular-ritmos")
+@router.post("/recalcular-ritmos", dependencies=SOLO_ADMIN)
 def recalcular_ritmos(conn: Conn) -> dict:
     """Recalcula las duraciones de referencia (percentiles) con los datos actuales.
     Hace falta tras registrar muchos pasos o cargar el histórico."""
