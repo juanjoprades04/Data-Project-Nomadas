@@ -54,8 +54,10 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/schema.sql
           psql -v ON_ERROR_STOP=1 -f db/seed.sql
+          psql -v ON_ERROR_STOP=1 -f db/views/gestion.sql
           psql -v ON_ERROR_STOP=1 -c "REFRESH MATERIALIZED VIEW mv_referencia_paso;"
           psql -v ON_ERROR_STOP=1 -c "SELECT * FROM v_panel_equipo;"
+          psql -v ON_ERROR_STOP=1 -c "SELECT * FROM v_gestion_resumen;"
       - name: Tests de las reglas de la base de datos
         run: psql -v ON_ERROR_STOP=1 -f db/tests/test_reglas.sql
 
@@ -120,6 +122,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f db/schema.sql
           psql -v ON_ERROR_STOP=1 -f db/seed.sql
+          psql -v ON_ERROR_STOP=1 -f db/views/gestion.sql
           psql -v ON_ERROR_STOP=1 -f db/refresh.sql
       - run: pip install -r backend/requirements-dev.txt
       - name: Tests de la API contra Postgres

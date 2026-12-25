@@ -52,12 +52,20 @@ CREATE TYPE origen_evento    AS ENUM ('profe', 'equipo', 'importacion', 'sistema
 -- ---------------------------------------------------------------------
 -- 1. CATÁLOGO DE RECORRIDOS (configuración, no código)
 -- ---------------------------------------------------------------------
+-- Países a los que se lleva profes. Añadir uno = insertar una fila.
+CREATE TABLE pais (
+    codigo      CHAR(2) PRIMARY KEY CHECK (codigo ~ '^[A-Z]{2}$'),  -- ISO 3166-1: 'IE', 'FI'
+    nombre      TEXT NOT NULL UNIQUE,
+    activo      BOOLEAN NOT NULL DEFAULT TRUE
+);
+
 CREATE TABLE programa (
     id          SMALLSERIAL PRIMARY KEY,
-    codigo      TEXT NOT NULL UNIQUE,            -- 'creche', 'primaria', 'secundaria'
+    codigo      TEXT NOT NULL,                   -- 'creche', 'primaria', 'secundaria'
     nombre      TEXT NOT NULL,
-    pais        CHAR(2) NOT NULL DEFAULT 'IE',   -- ISO 3166; preparado para otros países
-    activo      BOOLEAN NOT NULL DEFAULT TRUE
+    pais        CHAR(2) NOT NULL DEFAULT 'IE' REFERENCES pais(codigo),
+    activo      BOOLEAN NOT NULL DEFAULT TRUE,
+    UNIQUE (pais, codigo)                        -- cada país puede tener su 'primaria'
 );
 
 CREATE TABLE paso (
@@ -152,7 +160,10 @@ CREATE TABLE miembro_equipo (
     nombre  TEXT NOT NULL,
     email   TEXT NOT NULL UNIQUE,
     rol     rol_equipo NOT NULL DEFAULT 'orientadora',
-    activo  BOOLEAN NOT NULL DEFAULT TRUE
+    activo  BOOLEAN NOT NULL DEFAULT TRUE,     -- FALSE = ya no puede entrar (no se borra)
+    -- Id en el proveedor de login. Vacío hasta el primer acceso: la administradora
+    -- da de alta el email y, cuando esa persona entra por primera vez, se vincula.
+    auth_uid TEXT UNIQUE
 );
 
 -- Seudónimo: lo único que usa la analítica.
@@ -183,6 +194,17 @@ CREATE TABLE profe_asignatura (
     profe_id    UUID NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
     asignatura  TEXT NOT NULL,
     PRIMARY KEY (profe_id, asignatura)
+);
+
+-- Recursos asignados a mano a una profe concreta (un vídeo, una explicación…),
+-- además de los que ya le tocan por el paso en el que está (recurso.paso_id).
+CREATE TABLE profe_recurso (
+    profe_id      UUID NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
+    recurso_id    INT  NOT NULL REFERENCES recurso(id) ON DELETE CASCADE,
+    asignado_por  UUID REFERENCES miembro_equipo(id),
+    asignado_en   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    nota          TEXT,                              -- p.ej. 'Mírate esto antes de la entrevista'
+    PRIMARY KEY (profe_id, recurso_id)
 );
 
 -- ---------------------------------------------------------------------
