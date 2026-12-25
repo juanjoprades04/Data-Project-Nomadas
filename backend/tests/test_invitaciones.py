@@ -83,3 +83,31 @@ def test_comando_de_terminal_para_la_primera_administradora(conn, monkeypatch):
     assert "http://localhost:3000/#/activar?codigo=" in texto
     with pytest.raises(ValueError, match="no es de nadie"):
         enlace_para(conn, "nadie@example.com")
+
+
+def _acceso(fila):
+    return fila["estado_acceso"], fila["ultimo_login"], fila["ultima_actividad"]
+
+
+def test_el_equipo_muestra_quien_esta_invitada(client, conn):
+    admin = _admin_id(client)
+    yo = next(m for m in client.get("/equipo").json() if m["id"] == admin)
+    assert _acceso(yo) == ("sin_invitar", None, None)
+
+    client.post(f"/equipo/{admin}/invitacion")
+    yo = next(m for m in client.get("/equipo").json() if m["id"] == admin)
+    assert _acceso(yo) == ("invitada", None, None)
+
+    conn.execute("UPDATE privado.invitacion SET caduca_en = now() - interval '1 day'")
+    yo = next(m for m in client.get("/equipo").json() if m["id"] == admin)
+    assert yo["estado_acceso"] == "invitacion_caducada"
+
+
+def test_la_lista_y_la_ficha_de_profes_muestran_su_acceso(client):
+    lucia = _profe_id(client, "P0005")
+    assert all(p["estado_acceso"] == "sin_invitar" for p in client.get("/profes").json())
+
+    client.post(f"/profes/{lucia}/invitacion")
+    en_lista = next(p for p in client.get("/profes").json() if p["id"] == lucia)
+    assert _acceso(en_lista) == ("invitada", None, None)
+    assert _acceso(client.get(f"/profes/{lucia}").json()) == ("invitada", None, None)
