@@ -17,4 +17,6 @@ export const RUTAS = [
   // Configuración
   { ruta: "/paises", titulo: "Países", grupo: "Configuración", cargar: () => seccion("paises") },
   { ruta: "/programas", titulo: "Programas", grupo: "Configuración", cargar: () => seccion("programas") },
+  { ruta: "/programas/:id", titulo: "Recorrido", cargar: () => seccion("programa") },
+  { ruta: "/programas/:id/pasos/:paso", titulo: "Paso", cargar: () => seccion("paso") },
 ];
