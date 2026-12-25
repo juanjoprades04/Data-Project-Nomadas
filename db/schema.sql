@@ -220,6 +220,21 @@ CREATE TABLE privado.sesion (
 CREATE INDEX ON privado.sesion (acceso_id);
 CREATE INDEX ON privado.invitacion (acceso_id);
 
+-- Estado del acceso de cada cuenta, para ver quién está esperando a activar o ha
+-- dejado de entrar. La cuenta se crea al invitar: quien no tiene fila en acceso
+-- está "sin invitar" (lo resuelve quien hace el JOIN).
+CREATE VIEW privado.v_acceso AS
+SELECT a.id AS acceso_id, a.miembro_id, a.profe_id,
+       CASE
+         WHEN a.password_hash IS NOT NULL THEN 'activa'
+         WHEN EXISTS (SELECT 1 FROM privado.invitacion i
+                      WHERE i.acceso_id = a.id AND i.usada_en IS NULL AND i.caduca_en > now())
+           THEN 'invitada'
+         ELSE 'invitacion_caducada'
+       END AS estado,
+       a.ultimo_login, a.ultima_actividad
+FROM privado.acceso a;
+
 -- Secundaria: el registro va por asignaturas
 CREATE TABLE profe_asignatura (
     profe_id    UUID NOT NULL REFERENCES profe(id) ON DELETE CASCADE,
@@ -424,3 +439,4 @@ GRANT USAGE ON SCHEMA privado TO pn_datos_personales;
 GRANT SELECT, INSERT, UPDATE, DELETE ON privado.profe_datos_personales TO pn_datos_personales;
 GRANT SELECT, INSERT, UPDATE, DELETE
     ON privado.acceso, privado.invitacion, privado.sesion TO pn_datos_personales;
+GRANT SELECT ON privado.v_acceso TO pn_datos_personales;
