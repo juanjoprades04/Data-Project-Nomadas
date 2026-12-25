@@ -1,14 +1,125 @@
 # frontend
 
-Panel del equipo: listado de profes con su paso actual y su ritmo, alta de profes,
-cambio de estado y registro de pasos.
+Pantalla de gestión de Profes Nómadas: todo lo que el equipo configura y sigue de las
+profes. Más adelante, también la vista de la profesora.
 
-HTML, CSS y JavaScript sin dependencias ni build. En Docker lo sirve nginx, que
-además redirige `/api/*` al backend (mismo origen, sin CORS).
+HTML, CSS y JavaScript del navegador, **sin dependencias ni build**: lo que hay en esta
+carpeta es lo que se sirve. Toda la comunicación con la base de datos pasa por la API
+(`/api/...`); el front nunca habla con Postgres.
+
+## Arrancar
 
 ```bash
-docker compose up --build
-# abre http://localhost:3000
+docker compose up --build        # desde la raíz del repo
+# Pantalla de gestión: http://localhost:3000
+# API y su documentación: http://localhost:8080/docs
 ```
 
-Solo usa el código de la profe (seudónimo): los datos personales no salen en el panel.
+Los cambios en `frontend/` se ven tras volver a construir (`docker compose up --build web`).
+El panel de la semana 1 sigue en `http://localhost:3000/antiguo/` como referencia hasta
+que exista la sección Profes.
+
+## Estructura
+
+| Fichero o carpeta | Para qué | Quién lo toca |
+|---|---|---|
+| `index.html` | La única página: menú lateral y hueco para la sección | Hugo (cambios por PR) |
+| `js/rutas.js` | La lista de secciones: **una línea por sección** | Cada uno añade la suya |
+| `js/router.js` | Lee la URL (`#/paises`, `#/profes/:id`) y monta la sección | Hugo |
+| `js/main.js` | Arma el menú a partir de `rutas.js` | Hugo |
+| `js/api.js` | **Todas** las llamadas a la API y sus errores | Hugo (cambios por PR) |
+| `js/ui/` | Componentes comunes (tabla, formulario, avisos…) | Hugo (cambios por PR) |
+| `secciones/<seccion>/` | Una carpeta por sección de la pantalla de gestión | Su responsable |
+| `css/` | Estilos comunes, un fichero por componente | Hugo (cambios por PR) |
+| `tests/` | Tests en Node, sin navegador | Quien añada lógica que probar |
+| `antiguo/` | Panel de la semana 1 (se borra con la sección Profes) | Nadie |
+
+Si necesitas cambiar algo común (`js/ui/`, `api.js`, estilos), pídelo o abre un PR
+aparte: así nadie se pisa.
+
+## Añadir una sección
+
+La sección **Países** (`secciones/paises/paises.js`) es el ejemplo completo: cópiala.
+
+1. Crea la carpeta y el módulo con el mismo nombre: `secciones/programas/programas.js`.
+2. Exporta `montar(contenedor, params)`. `contenedor` es el hueco de la página;
+   `params` trae lo que va con `:` en la ruta y lo que va tras `?` en la URL.
+
+   ```js
+   import { api } from "../../js/api.js";
+   import { avisarError } from "../../js/ui/avisos.js";
+   import { el } from "../../js/ui/dom.js";
+   import { tabla } from "../../js/ui/tabla.js";
+
+   export async function montar(contenedor, params) {
+     contenedor.append(el("div", { class: "cabecera" }, el("h1", {}, "Programas")));
+     try {
+       const programas = await api.get("/programas", { pais: params.pais });
+       contenedor.append(tabla({
+         filas: programas,
+         columnas: [{ titulo: "Nombre", valor: (p) => p.nombre, ordenar: (p) => p.nombre }],
+       }));
+     } catch (error) {
+       avisarError(error);
+     }
+   }
+   ```
+
+3. Añade su línea en `js/rutas.js`. Con `grupo` sale en el menú; sin él, no (por
+   ejemplo, la ficha de una profe, a la que se llega desde el listado):
+
+   ```js
+   { ruta: "/programas", titulo: "Programas", grupo: "Configuración", cargar: () => seccion("programas") },
+   { ruta: "/programas/:id", titulo: "Programa", cargar: () => seccion("programa") },
+   ```
+
+4. Si la sección arranca algo que hay que parar al salir (un temporizador), `montar`
+   puede devolver una función: se llama al cambiar de sección.
+
+Una sección grande puede repartirse en varios ficheros dentro de su carpeta (por
+ejemplo `profes/profes.js` para el listado y `profes/ficha.js` para la ficha).
+
+## Componentes comunes
+
+Cada fichero explica su uso en el comentario de arriba.
+
+| Módulo | Qué hace |
+|---|---|
+| `js/api.js` | `api.get / post / put / patch / borrar / subir / url`. Lanza `ErrorApi` con el mensaje en castellano |
+| `js/ui/dom.js` | `el(etiqueta, props, ...hijos)`: crea elementos metiendo los datos como texto |
+| `js/ui/tabla.js` | `tabla({ columnas, filas, vacio, alPulsar })`: ordenable, filas que se abren con ratón o teclado |
+| `js/ui/formulario.js` | `formularioEnDialogo({ titulo, campos, valores, alEnviar })`: crear y editar, con los errores de la API junto a su campo |
+| `js/ui/confirmar.js` | `await confirmar({ titulo, mensaje, aceptar, peligro })`: antes de borrar |
+| `js/ui/avisos.js` | `avisar("Guardado")` y `avisarError(error)` |
+| `js/ui/chips.js` | `chip("pausada")`: etiqueta de color para cualquier estado de la API |
+
+## Reglas
+
+- **Nada de `fetch` en las secciones**: siempre `api.js`. Así el login, los errores y la
+  sesión caducada se tratan igual en todas.
+- **Nada de `innerHTML` con datos**: pinta con `el()`. Si un nombre trae `<script>`, con
+  `el()` se ve como texto; con `innerHTML` se ejecutaría.
+- **Errores siempre a la vista**: cualquier `catch` termina en `avisarError(error)` o en el
+  formulario. La API ya da el mensaje en castellano («No se puede borrar: está en uso»).
+- **Antes de borrar, `confirmar`.**
+- **Usa los componentes comunes**, para que todas las secciones se vean y funcionen igual.
+- **Solo el código de la profe** (P0005) en listados y analítica; los datos personales van
+  aparte, en su ficha.
+
+## Comprobar antes del PR
+
+```bash
+cd frontend
+find . -name '*.js' -print0 | xargs -0 -n1 node --check   # sintaxis (Node 22)
+node --test tests/*.test.js                               # tests
+```
+
+Es lo mismo que hace la CI (job `frontend`). Y prueba tu sección a mano tras
+`docker compose up --build`: crear, editar, borrar y qué pasa cuando la API da error.
+
+## Más adelante
+
+- **Login**: cuando llegue, `api.js` enviará la sesión y llevará a la pantalla de entrar
+  si caduca. Las secciones no cambian.
+- **Sin nginx**: FastAPI servirá esta carpeta tal cual. Como el front solo usa rutas
+  relativas y `/api`, las secciones tampoco cambian.
