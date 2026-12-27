@@ -3,7 +3,7 @@
 // index.html y el botón "atrás" del navegador funciona sin hacer nada más.
 
 import { RUTAS } from "./rutas.js";
-import { usuario } from "./sesion.js";
+import { inicioDe, usuario } from "./sesion.js";
 
 // "/profes/:id" -> expresión regular con un grupo por parámetro.
 function patron(ruta) {
@@ -57,8 +57,10 @@ export async function pintar(contenedor, alCambiar) {
     if (!ruta.publica) {
       const yo = await usuario();
       if (mio !== turno || !yo) return; // sin sesión, api.js ya lleva a entrar
-      if (yo.rol === "profe" && !ruta.paraProfe) {
-        location.hash = "#/mi"; // la gestión no es para las profes
+      // Cada uno a lo suyo: la gestión no es para las profes ni la vista de la
+      // profesora para el equipo. Ver inicioDe() en sesion.js.
+      if ((yo.rol === "profe") !== Boolean(ruta.paraProfe)) {
+        location.hash = `#${inicioDe(yo)}`;
         return;
       }
     }

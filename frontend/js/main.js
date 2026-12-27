@@ -42,10 +42,12 @@ async function pintarUsuario() {
   );
 }
 
-// En cada cambio de URL: las pantallas públicas van sin menú; el resto lo lleva
-// marcado y con el usuario.
+// En cada cambio de URL: las pantallas públicas van sin menú; la vista de la
+// profesora, sin el menú de gestión pero con su nombre y "Salir"; el resto lleva el
+// menú marcado y el usuario.
 function alCambiar(ruta) {
   document.body.classList.toggle("publica", Boolean(ruta?.publica));
+  document.body.classList.toggle("vista-profe", Boolean(ruta?.paraProfe));
   if (ruta?.publica) return;
   marcar(ruta);
   pintarUsuario();

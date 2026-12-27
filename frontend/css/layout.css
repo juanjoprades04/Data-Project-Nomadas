@@ -30,6 +30,9 @@
   margin-bottom: 1.2rem;
 }
 
+/* Vista de la profesora: sin el menú de gestión, solo la marca y quién ha entrado. */
+.vista-profe #menu { display: none; }
+
 /* Móvil: el menú pasa arriba. */
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
