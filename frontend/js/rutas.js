@@ -14,6 +14,7 @@ const seccion = (carpeta) => import(`../secciones/${carpeta}/${carpeta}.js`);
 
 export const RUTAS = [
   { ruta: "/login", titulo: "Entrar", publica: true, cargar: () => seccion("login") },
+  { ruta: "/activar", titulo: "Activar cuenta", publica: true, cargar: () => seccion("activar") },
   { ruta: "/", titulo: "Inicio", cargar: () => seccion("inicio") },
 
   // Configuración

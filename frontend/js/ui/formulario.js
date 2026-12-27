@@ -148,6 +148,7 @@ function crearControl(campo, valor, id) {
     type: tiposHtml[tipo] ?? "text",
     value: valor ?? "",
     maxLength: campo.maxlength,
+    minLength: campo.minimo,
     min: campo.min,
     max: campo.max,
     step: campo.paso,
