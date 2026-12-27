@@ -2,6 +2,7 @@
 //
 // - ruta:   la URL tras el #. Lo que va con ":" es un parámetro (#/profes/:id).
 // - titulo: lo que sale en el menú y en la pestaña del navegador.
+// - publica: true si se abre sin sesión (solo entrar y activar la cuenta).
 // - grupo:  bajo qué apartado del menú sale. Sin grupo, no sale en el menú
 //           (p. ej. la ficha de una profe, a la que se llega desde el listado).
 // - cargar: el módulo de la sección (secciones/<carpeta>/<carpeta>.js). Se carga solo
@@ -12,6 +13,7 @@
 const seccion = (carpeta) => import(`../secciones/${carpeta}/${carpeta}.js`);
 
 export const RUTAS = [
+  { ruta: "/login", titulo: "Entrar", publica: true, cargar: () => seccion("login") },
   { ruta: "/", titulo: "Inicio", cargar: () => seccion("inicio") },
 
   // Configuración

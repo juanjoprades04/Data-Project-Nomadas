@@ -3,6 +3,7 @@
 // index.html y el botón "atrás" del navegador funciona sin hacer nada más.
 
 import { RUTAS } from "./rutas.js";
+import { usuario } from "./sesion.js";
 
 // "/profes/:id" -> expresión regular con un grupo por parámetro.
 function patron(ruta) {
@@ -35,10 +36,12 @@ export function ir(hash) {
 }
 
 let desmontar = null;
+let turno = 0; // si la URL cambia mientras se carga una sección, esa carga se abandona
 
 // Pinta la sección de la URL. Si la sección devuelve una función, se llama al salir
 // (para parar temporizadores, etc.).
 export async function pintar(contenedor, alCambiar) {
+  const mio = ++turno;
   const { ruta, params } = rutaActual();
   if (typeof desmontar === "function") desmontar();
   desmontar = null;
@@ -50,7 +53,17 @@ export async function pintar(contenedor, alCambiar) {
   }
   document.title = `${ruta.titulo} · Profes Nómadas`;
   try {
+    // Las secciones necesitan sesión salvo las públicas (entrar, activar la cuenta).
+    if (!ruta.publica) {
+      const yo = await usuario();
+      if (mio !== turno || !yo) return; // sin sesión, api.js ya lleva a entrar
+      if (yo.rol === "profe" && !ruta.paraProfe) {
+        location.hash = "#/mi"; // la gestión no es para las profes
+        return;
+      }
+    }
     const modulo = await ruta.cargar();
+    if (mio !== turno) return;
     desmontar = await modulo.montar(contenedor, params);
   } catch (error) {
     console.error(error);

@@ -99,6 +99,7 @@ async function pedir(metodo, ruta, { datos, formulario, params } = {}) {
 
 // Sin sesión (o caducada): a la pantalla de entrar, recordando dónde estaba.
 function irAlLogin() {
+  globalThis.dispatchEvent?.(new Event("pn:sin-sesion"));
   const actual = location.hash.slice(1) || "/";
   if (!actual.startsWith("/login")) location.hash = `#/login?volver=${encodeURIComponent(actual)}`;
 }
