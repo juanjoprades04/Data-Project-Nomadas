@@ -5,10 +5,13 @@
 //   2. La tabla se vuelve a pintar entera cada vez que algo cambia (recargar()).
 //   3. Crear y editar usan formularioEnDialogo; borrar pide confirmación.
 //   4. Los errores de la API se enseñan con avisarError (ya vienen en castellano).
+//   5. Solo la administradora ve los botones de cambiar (esAdmin); la orientadora la
+//      ve en modo lectura. Es comodidad: la API responde 403 aunque los fuerce.
 //
 // API: GET /paises · POST /paises · PATCH /paises/{codigo} · DELETE /paises/{codigo}
 
 import { api } from "../../js/api.js";
+import { esAdmin, usuario } from "../../js/sesion.js";
 import { avisar, avisarError } from "../../js/ui/avisos.js";
 import { chip } from "../../js/ui/chips.js";
 import { confirmar } from "../../js/ui/confirmar.js";
@@ -29,7 +32,8 @@ const CAMPOS = [
   { nombre: "nombre", etiqueta: "Nombre", obligatorio: true, maxlength: 100, ejemplo: "Finlandia" },
 ];
 
-export function montar(contenedor) {
+export async function montar(contenedor) {
+  const puedeCambiar = esAdmin(await usuario());
   const lista = el("div", {}, el("p", { class: "sub" }, "Cargando…"));
   contenedor.append(
     el(
@@ -41,7 +45,8 @@ export function montar(contenedor) {
         el("h1", {}, "Países"),
         el("p", { class: "sub" }, "A dónde se lleva a las profes. Cada uno tiene sus programas."),
       ),
-      el("button", { class: "btn primario", onclick: () => crear(recargar) }, "+ Nuevo país"),
+      puedeCambiar &&
+        el("button", { class: "btn primario", onclick: () => crear(recargar) }, "+ Nuevo país"),
     ),
     lista,
   );
@@ -49,7 +54,7 @@ export function montar(contenedor) {
   async function recargar() {
     try {
       const paises = await api.get("/paises");
-      lista.replaceChildren(tablaDePaises(paises, recargar));
+      lista.replaceChildren(tablaDePaises(paises, puedeCambiar, recargar));
     } catch (error) {
       lista.replaceChildren(
         el("p", { class: "error-form" }, error.message),
@@ -61,17 +66,19 @@ export function montar(contenedor) {
   recargar();
 }
 
-function tablaDePaises(paises, recargar) {
+function tablaDePaises(paises, puedeCambiar, recargar) {
   return tabla({
     filas: paises,
-    vacio: "Todavía no hay países. Crea el primero con «Nuevo país».",
+    vacio: puedeCambiar
+      ? "Todavía no hay países. Crea el primero con «Nuevo país»."
+      : "Todavía no hay países.",
     columnas: [
       { titulo: "Código", valor: (p) => p.codigo, ordenar: (p) => p.codigo },
       { titulo: "Nombre", valor: (p) => p.nombre, ordenar: (p) => p.nombre },
       { titulo: "Programas", valor: (p) => p.programas, clase: "num", ordenar: (p) => p.programas },
       { titulo: "Estado", valor: (p) => chip(p.activo, p.activo ? "Activo" : "Desactivado") },
-      { titulo: "", valor: (p) => acciones(p, recargar), clase: "acciones-fila" },
-    ],
+      puedeCambiar && { titulo: "", valor: (p) => acciones(p, recargar), clase: "acciones-fila" },
+    ].filter(Boolean),
   });
 }
 
