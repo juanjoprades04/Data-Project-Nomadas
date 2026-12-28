@@ -1,9 +1,11 @@
 """Datos personales de la profe: nombre, email y teléfono (esquema `privado`, RGPD).
 
 Viven aparte del seguimiento: la analítica solo usa el código de la profe. Borrarlos
-es el derecho al olvido: desaparecen nombre y contacto, y su historial queda con el
-seudónimo. Desde la gestión los ve y cambia el equipo; la profe ve los suyos y
-corrige su teléfono en /mi/datos (mi_datos.py).
+es el derecho al olvido: desaparecen nombre, contacto y su cuenta para entrar, y su
+historial queda con el seudónimo.
+
+Desde la gestión los ve y cambia el equipo; la profe ve los suyos y corrige su
+teléfono en /mi/datos (mi_datos.py).
 """
 
 from typing import Annotated
@@ -83,8 +85,11 @@ def editar_datos(conn: Conn, profe_id: UUID, datos: DatosCambios) -> dict:
 
 @router.delete("", status_code=204)
 def olvidar_datos(conn: Conn, profe_id: UUID) -> Response:
-    """Derecho al olvido: borra nombre, email y teléfono. El seguimiento se queda."""
+    """Derecho al olvido: borra nombre, email y teléfono, y también su cuenta (el hash de
+    su contraseña y cuándo entró). Así se cierran sus sesiones y caducan sus enlaces de
+    invitación (en cascada). El seguimiento se queda, con su código como seudónimo."""
     _profe_o_404(conn, profe_id)
     if not borrar(conn, TABLA, {"profe_id": profe_id}):
         raise HTTPException(404, "La profe no tiene datos personales")
+    conn.execute("DELETE FROM privado.acceso WHERE profe_id = %s", (profe_id,))
     return Response(status_code=204)
