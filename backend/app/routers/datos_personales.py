@@ -2,7 +2,8 @@
 
 Viven aparte del seguimiento: la analítica solo usa el código de la profe. Borrarlos
 es el derecho al olvido: desaparecen nombre y contacto, y su historial queda con el
-seudónimo. Cuando llegue el login, solo las administradoras podrán usar este router.
+seudónimo. Desde la gestión los ve y cambia el equipo; la profe ve los suyos y
+corrige su teléfono en /mi/datos (mi_datos.py).
 """
 
 from typing import Annotated
