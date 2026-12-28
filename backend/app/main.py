@@ -13,6 +13,7 @@ from app.routers import (
     equipo,
     eventos,
     invitaciones,
+    mi_documentos,
     mi_recorrido,
     mi_recursos,
     paises,
@@ -58,6 +59,7 @@ for modulo in CONFIGURACION_Y_EQUIPO:
 VISTA_PROFESORA = [
     mi_recorrido,
     mi_recursos,
+    mi_documentos,
 ]
 for modulo in SEGUIMIENTO:
     app.include_router(modulo.router, dependencies=EQUIPO)
