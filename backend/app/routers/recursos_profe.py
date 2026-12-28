@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.crud import borrar
 from app.db import Conn
+from app.recursos_de_profe import de_la_profe
 from app.sesion import UsuarioActual
 
 router = APIRouter(prefix="/profes/{profe_id}/recursos", tags=["recursos de la profe"])
@@ -25,32 +26,9 @@ def _profe_o_404(conn: Conn, profe_id: UUID) -> None:
 
 @router.get("")
 def recursos_de_la_profe(conn: Conn, profe_id: UUID) -> list[dict]:
-    """Lo que ve la profe. `origen` dice por qué: 'asignado' (a mano, con su nota) o
-    'paso' (es del paso en el que está ahora). Si un recurso está por las dos vías,
-    sale una vez, como asignado."""
+    """Lo mismo que ve la profe en /mi/recursos: los de su paso y los asignados."""
     _profe_o_404(conn, profe_id)
-    return conn.execute(
-        """
-        SELECT * FROM (
-            SELECT DISTINCT ON (r.id)
-                   r.id, r.titulo, r.tipo, r.url, r.paso_id, x.origen, x.nota,
-                   x.asignado_en, m.nombre AS asignado_por
-            FROM (
-                SELECT recurso_id, 'asignado' AS origen, nota, asignado_en, asignado_por
-                FROM profe_recurso WHERE profe_id = %(id)s
-                UNION ALL
-                SELECT r.id, 'paso', NULL, NULL, NULL
-                FROM v_panel_equipo v JOIN recurso r ON r.paso_id = v.paso_id
-                WHERE v.profe_id = %(id)s
-            ) x
-            JOIN recurso r ON r.id = x.recurso_id
-            LEFT JOIN miembro_equipo m ON m.id = x.asignado_por
-            ORDER BY r.id, (x.origen = 'asignado') DESC
-        ) t
-        ORDER BY (origen = 'asignado') DESC, asignado_en DESC NULLS LAST, titulo
-        """,
-        {"id": profe_id},
-    ).fetchall()
+    return de_la_profe(conn, profe_id)
 
 
 @router.put("/{recurso_id}")

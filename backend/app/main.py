@@ -14,6 +14,7 @@ from app.routers import (
     eventos,
     invitaciones,
     mi_recorrido,
+    mi_recursos,
     paises,
     pasos,
     profes,
@@ -56,6 +57,7 @@ for modulo in CONFIGURACION_Y_EQUIPO:
 # Vista de la profesora (/mi/...): solo la profe con sesión, y solo lo suyo.
 VISTA_PROFESORA = [
     mi_recorrido,
+    mi_recursos,
 ]
 for modulo in SEGUIMIENTO:
     app.include_router(modulo.router, dependencies=EQUIPO)
