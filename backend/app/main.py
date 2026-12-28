@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app import errores
-from app.permisos import CONFIGURACION, EQUIPO
+from app.permisos import CONFIGURACION, EQUIPO, PROFE
 from app.routers import (
     analitica,
     asignaturas_profe,
@@ -13,6 +13,7 @@ from app.routers import (
     equipo,
     eventos,
     invitaciones,
+    mi_recorrido,
     paises,
     pasos,
     profes,
@@ -52,8 +53,14 @@ SEGUIMIENTO = [
 ]
 for modulo in CONFIGURACION_Y_EQUIPO:
     app.include_router(modulo.router, dependencies=CONFIGURACION)
+# Vista de la profesora (/mi/...): solo la profe con sesión, y solo lo suyo.
+VISTA_PROFESORA = [
+    mi_recorrido,
+]
 for modulo in SEGUIMIENTO:
     app.include_router(modulo.router, dependencies=EQUIPO)
+for modulo in VISTA_PROFESORA:
+    app.include_router(modulo.router, dependencies=PROFE)
 
 
 @app.get("/health")
