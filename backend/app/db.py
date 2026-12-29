@@ -2,8 +2,10 @@
 
 import os
 from collections.abc import Iterator
+from typing import Annotated
 
 import psycopg
+from fastapi import Depends
 from psycopg.rows import dict_row
 
 
@@ -18,3 +20,7 @@ def get_conn() -> Iterator[psycopg.Connection]:
     """Dependencia de FastAPI: abre la conexión, hace commit si todo va bien."""
     with psycopg.connect(database_url(), row_factory=dict_row) as conn:
         yield conn
+
+
+# Atajo para los endpoints: `conn: Conn` recibe una conexión por petición.
+Conn = Annotated[psycopg.Connection, Depends(get_conn)]
