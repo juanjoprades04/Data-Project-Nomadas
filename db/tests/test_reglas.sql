@@ -72,6 +72,16 @@ EXCEPTION WHEN insufficient_privilege THEN
 END $$;
 RESET ROLE;
 
+SET LOCAL ROLE pn_app;
+DO $$
+BEGIN
+  PERFORM 1 FROM privado.acceso LIMIT 1;
+  RAISE EXCEPTION 'FALLO R2: pn_app puede leer las contraseñas';
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'OK R2: pn_app no puede leer las contraseñas';
+END $$;
+RESET ROLE;
+
 SET LOCAL ROLE pn_datos_personales;
 DO $$
 DECLARE n int;

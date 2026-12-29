@@ -1,7 +1,8 @@
 # frontend
 
-Pantalla de gestión de Profes Nómadas: todo lo que el equipo configura y sigue de las
-profes. Más adelante, también la vista de la profesora.
+Pantalla de gestión de Profes Nómadas (todo lo que el equipo configura y sigue de las
+profes) y vista de la profesora (lo que ve cada profe al entrar). Las dos comparten la
+pantalla de entrar: cada uno llega a lo suyo según su rol.
 
 HTML, CSS y JavaScript del navegador, **sin dependencias ni build**: lo que hay en esta
 carpeta es lo que se sirve. Toda la comunicación con la base de datos pasa por la API
@@ -14,6 +15,17 @@ docker compose up --build        # desde la raíz del repo
 # Pantalla de gestión: http://localhost:3000
 # API y su documentación: http://localhost:8080/docs
 ```
+
+Para entrar hace falta una cuenta activada. La primera administradora viene en los datos
+de ejemplo; su enlace de activación se saca desde la terminal:
+
+```bash
+docker compose exec api python -m app.invitar admin@example.com
+# Abre el enlace que imprime, elige la contraseña y ya estás dentro.
+```
+
+Al resto se le invita desde la pantalla de gestión (secciones Equipo y Profes), que genera
+el enlace para copiarlo y pasárselo.
 
 Los cambios en `frontend/` se ven tras volver a construir (`docker compose up --build web`).
 El panel de la semana 1 sigue en `http://localhost:3000/antiguo/` como referencia hasta
@@ -28,8 +40,11 @@ que exista la sección Profes.
 | `js/router.js` | Lee la URL (`#/paises`, `#/profes/:id`) y monta la sección | Hugo |
 | `js/main.js` | Arma el menú a partir de `rutas.js` | Hugo |
 | `js/api.js` | **Todas** las llamadas a la API y sus errores | Hugo (cambios por PR) |
+| `js/sesion.js` | Quién ha entrado y con qué rol; entrar, activar y salir | Hugo (cambios por PR) |
 | `js/ui/` | Componentes comunes (tabla, formulario, avisos…) | Hugo (cambios por PR) |
 | `secciones/<seccion>/` | Una carpeta por sección de la pantalla de gestión | Su responsable |
+| `secciones/login/`, `secciones/activar/` | Entrar y activar la cuenta (públicas) | Hugo |
+| `profesora/` | La vista de la profesora (`#/mi`). Hoy, una página provisional | Pablo |
 | `css/` | Estilos comunes, un fichero por componente | Hugo (cambios por PR) |
 | `tests/` | Tests en Node, sin navegador | Quien añada lógica que probar |
 | `antiguo/` | Panel de la semana 1 (se borra con la sección Profes) | Nadie |
@@ -66,7 +81,9 @@ La sección **Países** (`secciones/paises/paises.js`) es el ejemplo completo: c
    ```
 
 3. Añade su línea en `js/rutas.js`. Con `grupo` sale en el menú; sin él, no (por
-   ejemplo, la ficha de una profe, a la que se llega desde el listado):
+   ejemplo, la ficha de una profe, a la que se llega desde el listado). Toda sección
+   pide sesión salvo las marcadas `publica: true`, y las de la vista de la profesora
+   llevan `paraProfe: true`:
 
    ```js
    { ruta: "/programas", titulo: "Programas", grupo: "Configuración", cargar: () => seccion("programas") },
@@ -79,6 +96,27 @@ La sección **Países** (`secciones/paises/paises.js`) es el ejemplo completo: c
 Una sección grande puede repartirse en varios ficheros dentro de su carpeta (por
 ejemplo `profes/profes.js` para el listado y `profes/ficha.js` para la ficha).
 
+## Sesión y roles
+
+No hay que hacer nada para que una sección tenga login: el router comprueba la sesión
+antes de montarla y `api.js` lleva a la pantalla de entrar si caduca. Cada uno va a lo
+suyo: una profe solo ve las rutas `paraProfe` y el equipo nunca las ve.
+
+Hay tres roles: `admin` (todo), `orientadora` (ve todo y gestiona a las profes, pero
+solo lee la configuración) y `profe`. Si una sección tiene botones que la orientadora
+no puede usar, escóndelos con `esAdmin` (Países es el ejemplo):
+
+```js
+import { esAdmin, usuario } from "../../js/sesion.js";
+
+const puedeCambiar = esAdmin(await usuario());   // usuario(): { tipo, id, nombre, email, rol }
+const botonNuevo = el("button", { class: "btn primario", onclick: crear }, "+ Nuevo");
+el("div", { class: "cabecera" }, titulo, puedeCambiar && botonNuevo);   // el() se salta los false
+```
+
+Esconder un botón es solo comodidad: **quien manda es la API**, que responde 403 a lo que
+el rol no permite aunque alguien lo fuerce.
+
 ## Componentes comunes
 
 Cada fichero explica su uso en el comentario de arriba.
@@ -86,6 +124,7 @@ Cada fichero explica su uso en el comentario de arriba.
 | Módulo | Qué hace |
 |---|---|
 | `js/api.js` | `api.get / post / put / patch / borrar / subir / url`. Lanza `ErrorApi` con el mensaje en castellano |
+| `js/sesion.js` | `await usuario()`, `esAdmin(yo)`, `salir()` |
 | `js/ui/dom.js` | `el(etiqueta, props, ...hijos)`: crea elementos metiendo los datos como texto |
 | `js/ui/tabla.js` | `tabla({ columnas, filas, vacio, alPulsar })`: ordenable, filas que se abren con ratón o teclado |
 | `js/ui/formulario.js` | `formularioEnDialogo({ titulo, campos, valores, alEnviar })`: crear y editar, con los errores de la API junto a su campo |
@@ -119,7 +158,7 @@ Es lo mismo que hace la CI (job `frontend`). Y prueba tu sección a mano tras
 
 ## Más adelante
 
-- **Login**: cuando llegue, `api.js` enviará la sesión y llevará a la pantalla de entrar
-  si caduca. Las secciones no cambian.
+- **Vista de la profesora**: Pablo sustituye la página provisional de `profesora/` por
+  la de verdad, con la API `/mi/...`.
 - **Sin nginx**: FastAPI servirá esta carpeta tal cual. Como el front solo usa rutas
   relativas y `/api`, las secciones tampoco cambian.

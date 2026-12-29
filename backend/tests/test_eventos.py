@@ -20,7 +20,6 @@ def _estado_paso(client, profe_id, paso_id):
 
 def test_registrar_con_fecha_aproximada_nota_y_quien(client, profe):
     profe_id, paso = profe
-    orientadora = client.get("/equipo").json()[0]
     r = client.post(
         f"/profes/{profe_id}/eventos",
         json={
@@ -29,13 +28,13 @@ def test_registrar_con_fecha_aproximada_nota_y_quien(client, profe):
             "fecha_real": "2026-03-01",
             "fecha_aproximada": True,
             "nota": "Nos lo dijo por teléfono",
-            "registrado_por": orientadora["id"],
         },
     )
     assert r.status_code == 201
     evento = client.get(f"/profes/{profe_id}/eventos").json()[0]
     assert evento["fecha_real"] == "2026-03-01" and evento["fecha_aproximada"] is True
-    assert evento["registrado_por"] == orientadora["nombre"] and evento["origen"] == "equipo"
+    # Quién lo registró sale de la sesión (la administradora del seed), no del JSON.
+    assert evento["registrado_por"] == "Administradora Demo" and evento["origen"] == "equipo"
 
 
 def test_hecho_sin_fecha_es_hoy(client, profe):
@@ -93,3 +92,14 @@ def test_los_eventos_no_se_editan_ni_se_borran(client, profe):
     r = client.patch(url, json={})
     assert r.status_code == 405 and "correccion" in r.json()["detail"]
     assert client.delete(url).status_code == 405
+
+
+def test_no_se_puede_apuntar_en_nombre_de_otra(client, como, profe):
+    profe_id, paso = profe
+    admin_id = next(m["id"] for m in client.get("/equipo").json() if m["rol"] == "admin")
+    orientadora = como("orientadora")
+    # Aunque el JSON diga otra persona, cuenta quien tiene la sesión.
+    datos = {"paso_id": paso, "estado": "en_curso", "registrado_por": admin_id}
+    assert orientadora.post(f"/profes/{profe_id}/eventos", json=datos).status_code == 201
+    evento = orientadora.get(f"/profes/{profe_id}/eventos").json()[0]
+    assert evento["registrado_por"] == "Orientadora Demo"

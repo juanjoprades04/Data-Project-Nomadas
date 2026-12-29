@@ -213,3 +213,9 @@ FROM (VALUES
 JOIN profe pr ON pr.codigo = 'P0005'
 JOIN paso p   ON p.programa_id = pr.programa_id AND p.codigo = 'busqueda';
 -- <<< profes generadas
+
+-- Primera administradora: sin ella nadie podría entrar a dar de alta al resto del
+-- equipo. Va al final para que las profes de arriba sigan teniendo como orientadora
+-- a 'Orientadora Demo'. En la nube, la primera administradora se crea al desplegar.
+INSERT INTO miembro_equipo (nombre, email, rol) VALUES
+  ('Administradora Demo', 'admin@example.com', 'admin');

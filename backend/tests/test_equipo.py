@@ -7,16 +7,17 @@ NADIE = "00000000-0000-0000-0000-000000000000"
 
 @pytest.fixture
 def admin(client):
-    """Una administradora nueva: en el seed solo hay una orientadora."""
+    """Una segunda administradora (la primera, admin@example.com, viene en el seed)."""
     r = client.post("/equipo", json={"nombre": "Ana", "email": "Ana@Example.com", "rol": "admin"})
     assert r.status_code == 201
     return r.json()
 
 
-def test_alta_guarda_el_email_en_minusculas_y_no_ha_entrado(admin):
+def test_alta_guarda_el_email_en_minusculas_y_sin_invitar(admin):
     assert admin["email"] == "ana@example.com"
-    assert admin["activo"] is True and admin["ha_entrado"] is False
-    assert "auth_uid" not in admin
+    assert admin["activo"] is True
+    assert (admin["estado_acceso"], admin["ultimo_login"]) == ("sin_invitar", None)
+    assert "password_hash" not in admin
 
 
 def test_listar_y_filtrar(client, admin):
@@ -39,14 +40,19 @@ def test_email_repetido_o_no_valido(client, admin):
     assert client.post("/equipo", json={"nombre": "X", "email": "sin-arroba"}).status_code == 422
 
 
-def test_no_se_puede_quitar_la_ultima_administradora(client, admin):
-    r = client.patch(f"/equipo/{admin['id']}", json={"activo": False})
+def test_el_seed_trae_la_primera_administradora(client):
+    admins = [m for m in client.get("/equipo").json() if m["rol"] == "admin"]
+    assert [a["email"] for a in admins] == ["admin@example.com"]
+
+
+def test_no_se_puede_quitar_la_ultima_administradora(client):
+    unica = next(m for m in client.get("/equipo").json() if m["rol"] == "admin")
+    r = client.patch(f"/equipo/{unica['id']}", json={"activo": False})
     assert r.status_code == 422 and "única administradora" in r.json()["detail"]
-    assert client.patch(f"/equipo/{admin['id']}", json={"rol": "orientadora"}).status_code == 422
+    assert client.patch(f"/equipo/{unica['id']}", json={"rol": "orientadora"}).status_code == 422
 
 
 def test_con_otra_administradora_si_se_puede(client, admin):
-    client.post("/equipo", json={"nombre": "Bea", "email": "bea@example.com", "rol": "admin"})
     r = client.patch(f"/equipo/{admin['id']}", json={"activo": False})
     assert r.status_code == 200 and r.json()["activo"] is False
 

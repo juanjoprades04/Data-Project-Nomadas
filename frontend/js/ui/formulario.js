@@ -14,7 +14,7 @@
 //   });
 //   if (guardado) avisar("País creado");
 //
-// Tipos: texto (por defecto), area, numero, fecha, email, url, seleccion (con
+// Tipos: texto (por defecto), area, numero, fecha, email, url, contraseña, seleccion (con
 // `opciones: [{ valor, texto }]`) y casilla. `soloLectura: true` lo enseña sin dejar
 // cambiarlo (p. ej. el código al editar).
 //
@@ -135,17 +135,26 @@ function crearControl(campo, valor, id) {
     const area = { rows: campo.filas ?? 3, maxLength: campo.maxlength };
     return el("textarea", { ...comunes, ...area }, valor ?? "");
   }
-  const tiposHtml = { texto: "text", numero: "number", fecha: "date", email: "email", url: "url" };
+  const tiposHtml = {
+    texto: "text",
+    numero: "number",
+    fecha: "date",
+    email: "email",
+    url: "url",
+    contraseña: "password",
+  };
   return el("input", {
     ...comunes,
     type: tiposHtml[tipo] ?? "text",
     value: valor ?? "",
     maxLength: campo.maxlength,
+    minLength: campo.minimo,
     min: campo.min,
     max: campo.max,
     step: campo.paso,
     pattern: campo.patron,
     placeholder: campo.ejemplo,
+    autocomplete: campo.autocompletar, // el gestor de contraseñas del navegador lo usa
   });
 }
 

@@ -21,7 +21,6 @@ def test_ver_los_del_seed(client, lucia):
         "nombre": "Lucía Martín",
         "email": "lucia.martin@example.com",
         "telefono": None,
-        "ha_entrado": False,
     }
 
 

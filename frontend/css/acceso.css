@@ -1,0 +1,26 @@
+/* Pantallas públicas (entrar y activar la cuenta): sin menú, una tarjeta centrada. */
+
+body.publica .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+body.publica .lateral { display: none; }
+body.publica #contenido {
+  max-width: none; display: grid; place-items: center; min-height: 100vh; padding: 1.5rem;
+}
+
+.tarjeta-acceso {
+  background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: var(--sombra); padding: 2rem; width: min(400px, 100%);
+}
+.tarjeta-acceso .marca { font-weight: 700; color: var(--primario); margin-bottom: 1rem; }
+.tarjeta-acceso h1 { margin-bottom: .25rem; }
+.tarjeta-acceso .formulario { margin-top: 1.4rem; }
+.tarjeta-acceso .formulario .acciones .btn { width: 100%; }
+.tarjeta-acceso .pie { margin: 1.2rem 0 0; font-size: .85rem; }
+
+/* Quién ha entrado, abajo del menú lateral. */
+.usuario {
+  margin-top: auto; border-top: 1px solid var(--borde); padding: .9rem .6rem 0;
+  display: flex; flex-direction: column; gap: .15rem;
+}
+.usuario .nombre { font-weight: 600; }
+.usuario .rol { color: var(--suave); font-size: .85rem; }
+.usuario .btn { align-self: flex-start; margin-top: .4rem; }
