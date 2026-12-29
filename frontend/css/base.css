@@ -1,20 +1,28 @@
-/* Base común: colores, letra y elementos sueltos. Las secciones no redefinen esto. */
+/* Base común: colores, letra y elementos sueltos. Las secciones no redefinen esto.
+   Los colores y la letra (Figtree) son los del mock de la clienta. */
+
+@font-face {
+  font-family: Figtree; src: url("fuentes/figtree.woff2") format("woff2");
+  font-weight: 300 900; font-display: swap;
+}
 
 :root {
-  --fondo: #f6f7f9;
+  --fondo: #f9f7ef;
   --panel: #ffffff;
-  --texto: #1d2430;
-  --suave: #667085;
-  --borde: #e4e7ec;
-  --primario: #0f6e5c;
-  --primario-hover: #0b5a4b;
-  --primario-suave: #e7f3f0;
-  --ok: #12805c;
-  --aviso: #b54708;
-  --error: #c01048;
-  --radio: 10px;
-  --sombra: 0 1px 2px rgb(16 24 40 / 6%);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --texto: #35332f;
+  --suave: #6b675a;
+  --borde: #e3ddce;
+  --primario: #bf4541;
+  --primario-hover: #a53834;
+  --primario-suave: #f3e6f3;
+  --marcado: #d9bdd9;
+  --ok: #456a4e;
+  --aviso: #87540b;
+  --error: #96172e;
+  --radio: 16px;
+  --sombra: 0 1px 2px rgb(74 62 40 / 5%), 0 6px 20px rgb(74 62 40 / 5%);
+  font-family: Figtree, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  accent-color: var(--primario);
   color: var(--texto);
   background: var(--fondo);
 }
@@ -22,17 +30,17 @@
 * { box-sizing: border-box; }
 body { margin: 0; line-height: 1.45; }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
-h1 { font-size: 1.4rem; }
-h2 { font-size: 1.15rem; }
+h1 { font-size: 1.9rem; font-weight: 900; letter-spacing: -.02em; }
+h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
 h3 {
   font-size: .8rem; text-transform: uppercase; letter-spacing: .04em;
   color: var(--suave); margin: 1.5rem 0 .6rem;
 }
 p { margin: 0 0 .8rem; }
 a { color: var(--primario); }
-.sub { color: var(--suave); margin: .25rem 0 0; font-size: .9rem; }
+.sub { color: var(--suave); margin: .35rem 0 0; font-size: .95rem; }
 
-:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
 
 /* Enlace para saltar el menú con el teclado: solo se ve al enfocarlo. */
 .saltar { position: absolute; left: -999px; top: .5rem; }
