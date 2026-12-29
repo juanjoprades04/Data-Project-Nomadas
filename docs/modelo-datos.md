@@ -8,6 +8,7 @@
 
 ```mermaid
 erDiagram
+    PAIS ||--o{ PROGRAMA : ofrece
     PROGRAMA ||--o{ PASO : tiene
     PASO ||--o{ PASO_DEPENDENCIA : "requiere"
     PASO ||--o{ PASO_DOCUMENTO_REQUERIDO : pide
@@ -17,14 +18,19 @@ erDiagram
     MIEMBRO_EQUIPO ||--o{ PROFE : orienta
     PROFE ||--|| PROFE_DATOS_PERSONALES : "esquema privado"
     PROFE ||--o{ PROFE_ASIGNATURA : "secundaria"
+    PROFE ||--o{ PROFE_RECURSO : "le asignan"
+    RECURSO ||--o{ PROFE_RECURSO : ""
     PROFE ||--o{ EVENTO_PASO : registra
     PASO ||--o{ EVENTO_PASO : ""
     PROFE ||--o{ DOCUMENTO : sube
     TIPO_DOCUMENTO ||--o{ DOCUMENTO : ""
 
+    PAIS { char codigo PK "ISO: IE, FI"
+           text nombre
+           boolean activo }
     PROGRAMA { smallint id PK
-               text codigo
-               char pais }
+               text codigo "único por país"
+               char pais FK }
     PASO { int id PK
            smallint programa_id FK
            text codigo
@@ -37,6 +43,14 @@ erDiagram
             smallint programa_id FK
             date fecha_alta
             enum estado }
+    PROFE_RECURSO { uuid profe_id FK
+                    int recurso_id FK
+                    uuid asignado_por FK }
+    MIEMBRO_EQUIPO { uuid id PK
+                     text email "con el que entra"
+                     enum rol
+                     boolean activo
+                     text auth_uid "id del login" }
     PROFE_DATOS_PERSONALES { uuid profe_id PK
                              text nombre
                              text email }
