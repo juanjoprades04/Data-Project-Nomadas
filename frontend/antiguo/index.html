@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profes Nómadas · Panel del equipo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="barra">
+    <div>
+      <h1>Panel del equipo</h1>
+      <p class="sub">Seguimiento de cada profe, paso a paso</p>
+    </div>
+    <button id="btn-nueva" class="btn primario">+ Nueva profe</button>
+  </header>
+
+  <main>
+    <section class="resumen" id="resumen" aria-label="Resumen"></section>
+
+    <section class="filtros" aria-label="Filtros">
+      <label>Programa
+        <select id="f-programa"><option value="">Todos</option></select>
+      </label>
+      <label>Estado
+        <select id="f-estado">
+          <option value="">Todos</option>
+          <option value="activa" selected>Activa</option>
+          <option value="pausada">Pausada</option>
+          <option value="finalizada">Finalizada</option>
+          <option value="abandono">Abandono</option>
+        </select>
+      </label>
+      <label>Ritmo
+        <select id="f-ritmo">
+          <option value="">Todos</option>
+          <option value="parado">Parado</option>
+          <option value="mas_lento">Más lento</option>
+          <option value="normal">Normal</option>
+          <option value="sin_referencia">Sin referencia</option>
+        </select>
+      </label>
+      <label class="buscar">Buscar
+        <input id="f-buscar" type="search" placeholder="Código, p. ej. P0417">
+      </label>
+    </section>
+
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th><th>Programa</th><th>Paso actual</th><th>Progreso</th>
+            <th class="num">Días en el paso</th><th>Ritmo</th><th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+      </table>
+      <p id="vacio" class="vacio" hidden>No hay profes con estos filtros.</p>
+    </div>
+  </main>
+
+  <!-- Ficha de la profe -->
+  <aside id="ficha" class="ficha" hidden aria-label="Ficha de la profe">
+    <div class="ficha-cab">
+      <div>
+        <h2 id="ficha-codigo"></h2>
+        <p class="sub" id="ficha-meta"></p>
+      </div>
+      <button class="btn icono" id="ficha-cerrar" aria-label="Cerrar">×</button>
+    </div>
+    <label class="estado-profe">Estado de la profe
+      <select id="ficha-estado">
+        <option value="activa">Activa</option>
+        <option value="pausada">Pausada</option>
+        <option value="finalizada">Finalizada</option>
+        <option value="abandono">Abandono</option>
+      </select>
+    </label>
+    <h3>Pasos</h3>
+    <ol id="ficha-pasos" class="pasos"></ol>
+    <h3>Historial</h3>
+    <ul id="ficha-eventos" class="eventos"></ul>
+  </aside>
+
+  <!-- Alta de profe -->
+  <dialog id="dlg-nueva">
+    <form id="form-nueva" method="dialog">
+      <h2>Nueva profe</h2>
+      <label>Programa
+        <select name="programa" id="n-programa" required></select>
+      </label>
+      <label>Fecha de alta
+        <input type="date" name="fecha_alta" id="n-fecha">
+      </label>
+      <label>Código <span class="sub">(opcional, se asigna solo)</span>
+        <input name="codigo" id="n-codigo" placeholder="P0001" pattern="P\d{4}">
+      </label>
+      <p class="error" id="n-error" hidden></p>
+      <div class="acciones">
+        <button type="button" class="btn" id="n-cancelar">Cancelar</button>
+        <button type="submit" class="btn primario">Dar de alta</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
