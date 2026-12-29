@@ -75,6 +75,22 @@ def test_registrar_paso_y_cambiar_estado(client):
     assert r.json()["estado"] == "pausada"
 
 
+def test_la_ficha_dice_que_le_falta_a_un_paso_bloqueado(client):
+    nueva = client.post("/profes", json={"programa_id": _programa_id(client, "creche")}).json()
+    pasos = client.get(f"/profes/{nueva['id']}").json()["pasos"]
+    bloqueado = next(p for p in pasos if p["bloqueado"])
+    por_nombre = {p["nombre"]: p for p in pasos}
+    assert bloqueado["faltan"] and set(bloqueado["faltan"]) <= por_nombre.keys()
+    assert all(p["faltan"] == [] for p in pasos if not p["bloqueado"])
+
+    for nombre in bloqueado["faltan"]:
+        evento = {"paso_id": por_nombre[nombre]["id"], "estado": "hecho"}
+        client.post(f"/profes/{nueva['id']}/eventos", json=evento)
+    pasos = client.get(f"/profes/{nueva['id']}").json()["pasos"]
+    ahora = next(p for p in pasos if p["id"] == bloqueado["id"])
+    assert not ahora["bloqueado"] and ahora["faltan"] == []
+
+
 def test_paso_de_otro_programa(client):
     nueva = client.post("/profes", json={"programa_id": _programa_id(client, "creche")}).json()
     primaria = next(p for p in client.get("/programas").json() if p["codigo"] == "primaria")

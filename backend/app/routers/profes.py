@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.crud import actualizar
 from app.cuentas import cerrar_sesiones
 from app.db import Conn
+from app.recorrido import pasos
 
 router = APIRouter(tags=["profes"])
 
@@ -89,21 +90,10 @@ def _profe_o_404(conn: psycopg.Connection, profe_id: UUID) -> dict:
 
 @router.get("/profes/{profe_id}")
 def ver_profe(conn: Conn, profe_id: UUID) -> dict:
-    """Ficha de la profe: todos los pasos de su programa con su estado actual."""
+    """Ficha de la profe: todos los pasos de su programa con su estado actual (y, si
+    alguno está bloqueado, qué le falta) y sus últimos eventos."""
     profe = _profe_o_404(conn, profe_id)
-    profe["pasos"] = conn.execute(
-        """
-        SELECT p.id, p.codigo, p.nombre, p.orden, p.responsable, p.depende_de_externo,
-               coalesce(s.estado, 'pendiente') AS estado, s.fecha_real,
-               (b.paso_id IS NOT NULL) AS bloqueado
-        FROM paso p
-        LEFT JOIN v_estado_paso s ON s.paso_id = p.id AND s.profe_id = %(id)s
-        LEFT JOIN v_paso_bloqueado b ON b.paso_id = p.id AND b.profe_id = %(id)s
-        WHERE p.programa_id = %(programa_id)s
-        ORDER BY p.orden
-        """,
-        {"id": profe_id, "programa_id": profe["programa_id"]},
-    ).fetchall()
+    profe["pasos"] = pasos(conn, profe_id, profe["programa_id"])
     profe["eventos"] = conn.execute(
         """
         SELECT e.id, p.nombre AS paso, e.estado, e.fecha_real, e.fecha_registro,

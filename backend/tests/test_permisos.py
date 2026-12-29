@@ -15,9 +15,16 @@ PUBLICAS = {"/health", "/auth/login", "/auth/logout", "/auth/activar"}
 SIN_ID = "00000000-0000-0000-0000-000000000000"
 
 
-def _rutas(excepto=()):
+def _de_la_profe(ruta: str) -> bool:
+    return ruta.startswith("/mi/")
+
+
+def _rutas(excepto=(), profe=None):
+    """Todas las rutas no públicas. profe=True: solo las /mi/...; False: sin ellas."""
     for ruta in app.routes:
-        if isinstance(ruta, APIRoute) and ruta.path not in PUBLICAS | set(excepto):
+        if not isinstance(ruta, APIRoute) or ruta.path in PUBLICAS | set(excepto):
+            continue
+        if profe is None or _de_la_profe(ruta.path) == profe:
             for metodo in ruta.methods:
                 # Cualquier valor en los parámetros: el permiso se comprueba antes.
                 yield metodo, re.sub(r"\{[^}]+\}", SIN_ID, ruta.path)
@@ -28,9 +35,16 @@ def test_sin_sesion_todo_da_401(anonimo, metodo, ruta):
     assert anonimo.request(metodo, ruta).status_code == 401
 
 
-@pytest.mark.parametrize("metodo,ruta", sorted(set(_rutas(excepto={"/auth/yo"}))))
+@pytest.mark.parametrize("metodo,ruta", sorted(set(_rutas(excepto={"/auth/yo"}, profe=False))))
 def test_una_profe_no_entra_en_la_gestion(como, metodo, ruta):
     assert como("profe").request(metodo, ruta).status_code == 403
+
+
+@pytest.mark.parametrize("rol", ["admin", "orientadora"])
+@pytest.mark.parametrize("metodo,ruta", sorted(set(_rutas(profe=True))))
+def test_el_equipo_no_entra_en_la_vista_de_la_profesora(como, rol, metodo, ruta):
+    r = como(rol).request(metodo, ruta)
+    assert r.status_code == 403 and "profes" in r.json()["detail"]
 
 
 def test_lo_publico_no_pide_sesion(anonimo):

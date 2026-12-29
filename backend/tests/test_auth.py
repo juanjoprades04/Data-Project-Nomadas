@@ -4,6 +4,7 @@ Usan el cliente `anonimo`: la sesión sale de la cookie, como en el navegador.
 """
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.cuentas import invitar
 from app.main import app
@@ -93,6 +94,19 @@ def test_una_profe_entra_con_el_email_de_sus_datos_personales(anonimo, conn):
         "profe",
         "Lucía Martín",
     )
+
+
+def test_el_derecho_al_olvido_borra_su_cuenta_y_la_echa(admin, conn):
+    _con_contraseña(conn, profe_codigo="P0005")  # Lucía Martín
+    lucia = TestClient(app)  # su navegador, con su propia cookie
+    assert _login(lucia, "lucia.martin@example.com").status_code == 200
+    profe_id = lucia.get("/auth/yo").json()["id"]
+
+    _login(admin, "admin@example.com")
+    assert admin.delete(f"/profes/{profe_id}/datos-personales").status_code == 204
+    assert lucia.get("/auth/yo").status_code == 401  # su sesión ya no vale
+    cuenta = conn.execute("SELECT 1 FROM privado.acceso WHERE profe_id = %s", (profe_id,))
+    assert cuenta.fetchone() is None  # ni la contraseña cifrada ni cuándo entró
 
 
 def test_entrar_apunta_el_ultimo_login(admin):
