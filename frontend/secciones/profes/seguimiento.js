@@ -1,7 +1,7 @@
 // Ficha de la profe · Seguimiento: sus pasos, registrar uno, el historial y corregirlo.
 //
-// API: POST /profes/{id}/eventos · POST /profes/{id}/eventos/{evento}/correccion
-// (los pasos y el historial los carga ficha.js)
+// API: GET y POST /profes/{id}/eventos · POST /profes/{id}/eventos/{evento}/correccion
+// (los pasos vienen con la profe, que la carga ficha.js)
 
 import { api } from "../../js/api.js";
 import { avisar } from "../../js/ui/avisos.js";
@@ -37,12 +37,12 @@ const ESTADOS = [
 ];
 
 // `recargar` vuelve a pedir y pintar la ficha: se llama después de guardar algo.
-export function seguimiento(profe, eventos, recargar) {
+export async function seguimiento(profe, recargar) {
+  const eventos = await api.get(`/profes/${profe.id}/eventos`);
   const ultimos = ultimosPorPaso(eventos);
   return el(
     "section",
     {},
-    el("h2", {}, "Seguimiento"),
     el(
       "p",
       { class: "sub" },

@@ -13,13 +13,8 @@ import { formularioEnDialogo } from "../../js/ui/formulario.js";
 import { tabla } from "../../js/ui/tabla.js";
 import { hoy } from "./fechas.js";
 import { FILTROS, filtrar, urgencia, urlListado } from "./filtros.js";
+import { ESTADOS_PROFE, nombresDePais, opcionesDePrograma } from "./opciones.js";
 
-const ESTADOS = [
-  { valor: "activa", texto: "Activa" },
-  { valor: "pausada", texto: "Pausada" },
-  { valor: "finalizada", texto: "Finalizada" },
-  { valor: "abandono", texto: "Abandono" },
-];
 const RITMOS = [
   { valor: "parado", texto: "Parado" },
   { valor: "mas_lento", texto: "Más lento" },
@@ -31,7 +26,7 @@ export async function montar(contenedor, params) {
   // Los países y programas hacen falta para los filtros y para el alta. Si fallan, el
   // router enseña el error.
   const [paises, programas] = await Promise.all([api.get("/paises"), api.get("/programas")]);
-  const nombrePais = Object.fromEntries(paises.map((p) => [p.codigo, p.nombre]));
+  const nombrePais = nombresDePais(paises);
   const filtros = Object.fromEntries(FILTROS.map((f) => [f, params[f] ?? ""]));
 
   const total = el("p", { class: "sub", role: "status" });
@@ -127,7 +122,7 @@ export async function montar(contenedor, params) {
         paises.map((p) => ({ valor: p.codigo, texto: p.nombre })),
       ),
       desplegable("programa_id", "Programa", "Todos", opcionesDePrograma(delPais, nombrePais)),
-      desplegable("estado", "Estado", "Todos", ESTADOS),
+      desplegable("estado", "Estado", "Todos", ESTADOS_PROFE),
       desplegable("ritmo", "Ritmo", "Todos", RITMOS),
       campo(
         "Buscar",
@@ -153,15 +148,6 @@ function campo(etiqueta, control) {
     el("label", { for: control.id }, etiqueta),
     control,
   );
-}
-
-// Con programas de varios países, "Primaria" a secas no diría de cuál es.
-function opcionesDePrograma(programas, nombrePais) {
-  const variosPaises = new Set(programas.map((g) => g.pais)).size > 1;
-  return programas.map((g) => ({
-    valor: g.id,
-    texto: variosPaises ? `${g.nombre} (${nombrePais[g.pais] ?? g.pais})` : g.nombre,
-  }));
 }
 
 function tablaDeProfes(profes, nombrePais, filtros) {
