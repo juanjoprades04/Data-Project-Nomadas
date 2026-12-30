@@ -10,10 +10,13 @@
 // Cada sección exporta `montar(contenedor, params)`; ver frontend/README.md.
 
 const seccion = (carpeta) => import(`../secciones/${carpeta}/${carpeta}.js`);
-
 export const RUTAS = [
   { ruta: "/", titulo: "Inicio", cargar: () => seccion("inicio") },
 
   // Configuración
   { ruta: "/paises", titulo: "Países", grupo: "Configuración", cargar: () => seccion("paises") },
+
+  // Equipo y Analítica
+  { ruta: "/equipo", titulo: "Equipo", grupo: "Gestión", cargar: () => seccion("equipo") },
+  { ruta: "/analitica", titulo: "Analítica", grupo: "Gestión", cargar: () => seccion("analitica") },
 ];
