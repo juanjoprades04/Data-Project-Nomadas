@@ -26,3 +26,14 @@ export function opcionesDePrograma(programas, nombrePais) {
 export function elegibles(lista, idActual) {
   return lista.filter((x) => x.activo || x.id === idActual);
 }
+
+// Recursos que se le pueden asignar a mano: los generales y los de su programa, menos
+// los que ya tiene asignados. Uno de su paso sí se puede: así se le añade una nota.
+export function asignables(recursos, losDeLaProfe, programaId) {
+  const yaAsignados = new Set(
+    losDeLaProfe.filter((r) => r.origen === "asignado").map((r) => r.id),
+  );
+  return recursos.filter(
+    (r) => !yaAsignados.has(r.id) && (r.programa_id === null || r.programa_id === programaId),
+  );
+}

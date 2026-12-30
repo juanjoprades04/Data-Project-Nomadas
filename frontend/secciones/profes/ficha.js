@@ -1,21 +1,23 @@
 // Ficha de una profe: la cabecera y sus apartados, cada uno en su fichero. El apartado
 // va en la URL (#/profes/{id}?apartado=datos): "atrás" y recargar la página funcionan.
 //
-// Los documentos y los recursos se añaden en el siguiente PR: una línea en APARTADOS.
-//
 // API: GET /profes/{id} (y lo que pida cada apartado)
 
 import { api } from "../../js/api.js";
 import { chip } from "../../js/ui/chips.js";
 import { el } from "../../js/ui/dom.js";
 import { datos } from "./datos.js";
+import { documentos } from "./documentos.js";
 import { fecha } from "./fechas.js";
+import { recursos } from "./recursos.js";
 import { seguimiento } from "./seguimiento.js";
 
 // Cada apartado es una función async (profe, recargar) que devuelve lo que se pinta.
 const APARTADOS = {
   seguimiento: { titulo: "Seguimiento", pintar: seguimiento },
   datos: { titulo: "Datos", pintar: datos },
+  documentos: { titulo: "Documentos", pintar: documentos },
+  recursos: { titulo: "Recursos", pintar: recursos },
 };
 
 export async function montar(contenedor, params) {
