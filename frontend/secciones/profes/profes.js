@@ -11,6 +11,7 @@ import { chip } from "../../js/ui/chips.js";
 import { el } from "../../js/ui/dom.js";
 import { formularioEnDialogo } from "../../js/ui/formulario.js";
 import { tabla } from "../../js/ui/tabla.js";
+import { hoy } from "./fechas.js";
 import { FILTROS, filtrar, urgencia, urlListado } from "./filtros.js";
 
 const ESTADOS = [
@@ -230,9 +231,4 @@ async function crear(programas, nombrePais, filtros) {
     avisar(`${creada.codigo} dada de alta`);
     ir(`#/profes/${creada.id}`);
   }
-}
-
-// La fecha de aquí en AAAA-MM-DD (toISOString daría la de Londres: de noche, ayer).
-function hoy() {
-  return new Date().toLocaleDateString("sv-SE");
 }
