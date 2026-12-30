@@ -16,4 +16,8 @@ export const RUTAS = [
 
   // Configuración
   { ruta: "/paises", titulo: "Países", grupo: "Configuración", cargar: () => seccion("paises") },
+
+  // Gestión
+  { ruta: "/profes", titulo: "Profes", grupo: "Gestión", cargar: () => seccion("profes") },
+  { ruta: "/profes/:id", titulo: "Ficha de la profe", cargar: () => import("../secciones/profes/ficha.js") },
 ];
