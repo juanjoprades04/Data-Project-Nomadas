@@ -7,7 +7,7 @@
 .aviso {
   display: flex; align-items: flex-start; gap: .6rem;
   background: var(--panel); border: 1px solid var(--borde); border-left: 4px solid var(--ok);
-  border-radius: var(--radio); padding: .7rem .8rem; box-shadow: 0 4px 12px rgb(16 24 40 / 12%);
+  border-radius: var(--radio); padding: .7rem .8rem; box-shadow: 0 4px 12px rgb(53 45 30 / 12%);
 }
 .aviso span { flex: 1; }
 .aviso-info { border-left-color: var(--primario); }
@@ -17,9 +17,9 @@
 }
 
 .dialogo {
-  border: 0; border-radius: var(--radio); padding: 1.4rem; width: min(440px, calc(100vw - 2rem));
-  box-shadow: 0 12px 32px rgb(16 24 40 / 20%);
+  border: 0; border-radius: 20px; padding: 1.8rem; width: min(440px, calc(100vw - 2rem));
+  box-shadow: 0 12px 32px rgb(53 45 30 / 20%);
 }
-.dialogo::backdrop { background: rgb(16 24 40 / 40%); }
+.dialogo::backdrop { background: rgb(53 45 30 / 40%); }
 .dialogo h2 { margin-bottom: .5rem; }
 .dialogo .acciones { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.2rem; }
